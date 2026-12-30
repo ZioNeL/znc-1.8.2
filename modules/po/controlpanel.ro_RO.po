@@ -1,0 +1,779 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100>0 && "
+"n%100<20)) ? 1 : 2);\n"
+"X-Crowdin-Project: znc-bouncer\n"
+"X-Crowdin-Project-ID: 289533\n"
+"X-Crowdin-Language: ro\n"
+"X-Crowdin-File: /1.10.x/modules/po/controlpanel.pot\n"
+"X-Crowdin-File-ID: 596\n"
+"Project-Id-Version: znc-bouncer\n"
+"Language-Team: Romanian\n"
+"Language: ro_RO\n"
+
+#: controlpanel.cpp:52 controlpanel.cpp:65
+msgctxt "helptable"
+msgid "Type"
+msgstr ""
+
+#: controlpanel.cpp:53 controlpanel.cpp:67
+msgctxt "helptable"
+msgid "Variables"
+msgstr ""
+
+#: controlpanel.cpp:79
+msgid "String"
+msgstr ""
+
+#: controlpanel.cpp:80
+msgid "Boolean (true/false)"
+msgstr ""
+
+#: controlpanel.cpp:81
+msgid "Integer"
+msgstr ""
+
+#: controlpanel.cpp:82
+msgid "Number"
+msgstr ""
+
+#: controlpanel.cpp:132
+msgid "The following variables are available when using the Set/Get commands:"
+msgstr ""
+
+#: controlpanel.cpp:156
+msgid ""
+"The following variables are available when using the SetNetwork/GetNetwork "
+"commands:"
+msgstr ""
+
+#: controlpanel.cpp:170
+msgid ""
+"The following variables are available when using the SetChan/GetChan "
+"commands:"
+msgstr ""
+
+#: controlpanel.cpp:177
+msgid ""
+"You can use $user as the user name and $network as the network name for "
+"modifying your own user and network."
+msgstr ""
+
+#: controlpanel.cpp:187 controlpanel.cpp:1048 controlpanel.cpp:1085
+#, c++-format
+msgid "Error: User [{1}] does not exist!"
+msgstr ""
+
+#: controlpanel.cpp:192
+msgid "Error: You need to have admin rights to modify other users!"
+msgstr ""
+
+#: controlpanel.cpp:202
+msgid "Error: You cannot use $network to modify other users!"
+msgstr ""
+
+#: controlpanel.cpp:210
+#, c++-format
+msgid "Error: User {1} does not have a network named [{2}]."
+msgstr ""
+
+#: controlpanel.cpp:222
+msgid "Usage: Get <variable> [username]"
+msgstr ""
+
+#: controlpanel.cpp:322 controlpanel.cpp:577 controlpanel.cpp:652
+#: controlpanel.cpp:740 controlpanel.cpp:875 controlpanel.cpp:960
+msgid "Error: Unknown variable"
+msgstr ""
+
+#: controlpanel.cpp:331
+msgid "Usage: Set <variable> <username> <value>"
+msgstr ""
+
+#: controlpanel.cpp:349 controlpanel.cpp:356 controlpanel.cpp:368
+#: controlpanel.cpp:380 controlpanel.cpp:388 controlpanel.cpp:396
+#: controlpanel.cpp:404 controlpanel.cpp:412 controlpanel.cpp:420
+#: controlpanel.cpp:428 controlpanel.cpp:438 controlpanel.cpp:495
+#: controlpanel.cpp:514 controlpanel.cpp:530 controlpanel.cpp:540
+#: controlpanel.cpp:689 controlpanel.cpp:696 controlpanel.cpp:708
+#: controlpanel.cpp:729 controlpanel.cpp:1127 controlpanel.cpp:1177
+#: controlpanel.cpp:1264 controlpanel.cpp:1275 controlpanel.cpp:1304
+#: controlpanel.cpp:1437 controlpanel.cpp:1464
+msgid "Access denied!"
+msgstr ""
+
+#: controlpanel.cpp:361 controlpanel.cpp:701
+msgid "This bind host is already set!"
+msgstr ""
+
+#: controlpanel.cpp:446 controlpanel.cpp:455 controlpanel.cpp:924
+#, c++-format
+msgid "Setting failed, limit for buffer size is {1}"
+msgstr ""
+
+#: controlpanel.cpp:475
+msgid "Password has been changed!"
+msgstr ""
+
+#: controlpanel.cpp:483
+msgid "Timeout can't be less than 30 seconds!"
+msgstr ""
+
+#: controlpanel.cpp:547
+msgid "That would be a bad idea!"
+msgstr ""
+
+#: controlpanel.cpp:565
+#, c++-format
+msgid "Supported languages: {1}"
+msgstr ""
+
+#: controlpanel.cpp:589
+msgid "Usage: GetNetwork <variable> [username] [network]"
+msgstr ""
+
+#: controlpanel.cpp:608
+msgid "Error: A network must be specified to get another users settings."
+msgstr ""
+
+#: controlpanel.cpp:614
+msgid "You are not currently attached to a network."
+msgstr ""
+
+#: controlpanel.cpp:620
+msgid "Error: Invalid network."
+msgstr ""
+
+#: controlpanel.cpp:664
+msgid "Usage: SetNetwork <variable> <username> <network> <value>"
+msgstr ""
+
+#: controlpanel.cpp:750
+msgid "Usage: AddChan <username> <network> <channel>"
+msgstr ""
+
+#: controlpanel.cpp:763
+#, c++-format
+msgid "Error: User {1} already has a channel named {2}."
+msgstr ""
+
+#: controlpanel.cpp:770
+#, c++-format
+msgid "Channel {1} for user {2} added to network {3}."
+msgstr ""
+
+#: controlpanel.cpp:774
+#, c++-format
+msgid ""
+"Could not add channel {1} for user {2} to network {3}, does it already exist?"
+msgstr ""
+
+#: controlpanel.cpp:784
+msgid "Usage: DelChan <username> <network> <channel>"
+msgstr ""
+
+#: controlpanel.cpp:799
+#, c++-format
+msgid "Error: User {1} does not have any channel matching [{2}] in network {3}"
+msgstr ""
+
+#: controlpanel.cpp:812
+#, c++-format
+msgid "Channel {1} is deleted from network {2} of user {3}"
+msgid_plural "Channels {1} are deleted from network {2} of user {3}"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: controlpanel.cpp:827
+msgid "Usage: GetChan <variable> <username> <network> <chan>"
+msgstr ""
+
+#: controlpanel.cpp:841 controlpanel.cpp:905
+#, c++-format
+msgid "Error: No channels matching [{1}] found."
+msgstr ""
+
+#: controlpanel.cpp:890
+msgid "Usage: SetChan <variable> <username> <network> <chan> <value>"
+msgstr ""
+
+#: controlpanel.cpp:971 controlpanel.cpp:981
+msgctxt "listusers"
+msgid "Username"
+msgstr ""
+
+#: controlpanel.cpp:972 controlpanel.cpp:982
+msgctxt "listusers"
+msgid "Realname"
+msgstr ""
+
+#: controlpanel.cpp:973 controlpanel.cpp:985 controlpanel.cpp:987
+msgctxt "listusers"
+msgid "IsAdmin"
+msgstr ""
+
+#: controlpanel.cpp:974 controlpanel.cpp:988
+msgctxt "listusers"
+msgid "Nick"
+msgstr ""
+
+#: controlpanel.cpp:975 controlpanel.cpp:989
+msgctxt "listusers"
+msgid "AltNick"
+msgstr ""
+
+#: controlpanel.cpp:976 controlpanel.cpp:990
+msgctxt "listusers"
+msgid "Ident"
+msgstr ""
+
+#: controlpanel.cpp:977 controlpanel.cpp:991
+msgctxt "listusers"
+msgid "BindHost"
+msgstr ""
+
+#: controlpanel.cpp:985 controlpanel.cpp:1235
+msgid "No"
+msgstr ""
+
+#: controlpanel.cpp:987 controlpanel.cpp:1227
+msgid "Yes"
+msgstr ""
+
+#: controlpanel.cpp:1001 controlpanel.cpp:1070
+msgid "Error: You need to have admin rights to add new users!"
+msgstr ""
+
+#: controlpanel.cpp:1007
+msgid "Usage: AddUser <username> <password>"
+msgstr ""
+
+#: controlpanel.cpp:1012
+#, c++-format
+msgid "Error: User {1} already exists!"
+msgstr ""
+
+#: controlpanel.cpp:1024 controlpanel.cpp:1099
+#, c++-format
+msgid "Error: User not added: {1}"
+msgstr ""
+
+#: controlpanel.cpp:1028 controlpanel.cpp:1103
+#, c++-format
+msgid "User {1} added!"
+msgstr ""
+
+#: controlpanel.cpp:1035
+msgid "Error: You need to have admin rights to delete users!"
+msgstr ""
+
+#: controlpanel.cpp:1041
+msgid "Usage: DelUser <username>"
+msgstr ""
+
+#: controlpanel.cpp:1053
+msgid "Error: You can't delete yourself!"
+msgstr ""
+
+#: controlpanel.cpp:1059
+msgid "Error: Internal error!"
+msgstr ""
+
+#: controlpanel.cpp:1063
+#, c++-format
+msgid "User {1} deleted!"
+msgstr ""
+
+#: controlpanel.cpp:1078
+msgid "Usage: CloneUser <old username> <new username>"
+msgstr ""
+
+#: controlpanel.cpp:1093
+#, c++-format
+msgid "Error: Cloning failed: {1}"
+msgstr ""
+
+#: controlpanel.cpp:1122
+msgid "Usage: AddNetwork [user] network"
+msgstr ""
+
+#: controlpanel.cpp:1133
+msgid ""
+"Network number limit reached. Ask an admin to increase the limit for you, or "
+"delete unneeded networks using /znc DelNetwork <name>"
+msgstr ""
+
+#: controlpanel.cpp:1141
+#, c++-format
+msgid "Error: User {1} already has a network with the name {2}"
+msgstr ""
+
+#: controlpanel.cpp:1148
+#, c++-format
+msgid "Network {1} added to user {2}."
+msgstr ""
+
+#: controlpanel.cpp:1152
+#, c++-format
+msgid "Error: Network [{1}] could not be added for user {2}: {3}"
+msgstr ""
+
+#: controlpanel.cpp:1172
+msgid "Usage: DelNetwork [user] network"
+msgstr ""
+
+#: controlpanel.cpp:1188
+#, c++-format
+msgid "The currently active network can be deleted via {1}status"
+msgstr ""
+
+#: controlpanel.cpp:1194
+#, c++-format
+msgid "Network {1} deleted for user {2}."
+msgstr ""
+
+#: controlpanel.cpp:1198
+#, c++-format
+msgid "Error: Network {1} could not be deleted for user {2}."
+msgstr ""
+
+#: controlpanel.cpp:1217 controlpanel.cpp:1225
+msgctxt "listnetworks"
+msgid "Network"
+msgstr ""
+
+#: controlpanel.cpp:1218 controlpanel.cpp:1227 controlpanel.cpp:1235
+msgctxt "listnetworks"
+msgid "OnIRC"
+msgstr ""
+
+#: controlpanel.cpp:1219 controlpanel.cpp:1228
+msgctxt "listnetworks"
+msgid "IRC Server"
+msgstr ""
+
+#: controlpanel.cpp:1220 controlpanel.cpp:1230
+msgctxt "listnetworks"
+msgid "IRC User"
+msgstr ""
+
+#: controlpanel.cpp:1221 controlpanel.cpp:1232
+msgctxt "listnetworks"
+msgid "Channels"
+msgstr ""
+
+#: controlpanel.cpp:1240
+msgid "No networks"
+msgstr ""
+
+#: controlpanel.cpp:1251
+msgid "Usage: AddServer <username> <network> <server> [[+]port] [password]"
+msgstr ""
+
+#: controlpanel.cpp:1254
+msgid "Or: AddServer <username> <network> unix:[ssl:]/path/to/socket"
+msgstr ""
+
+#: controlpanel.cpp:1256
+msgid "+ means SSL"
+msgstr ""
+
+#: controlpanel.cpp:1280
+#, c++-format
+msgid "Added IRC Server {1} to network {2} for user {3}."
+msgstr ""
+
+#: controlpanel.cpp:1284
+#, c++-format
+msgid "Error: Could not add IRC server {1} to network {2} for user {3}."
+msgstr ""
+
+#: controlpanel.cpp:1295
+msgid "Usage: DelServer <username> <network> <server> [[+]port] [password]"
+msgstr ""
+
+#: controlpanel.cpp:1315
+#, c++-format
+msgid "Deleted IRC Server {1} from network {2} for user {3}."
+msgstr ""
+
+#: controlpanel.cpp:1319
+#, c++-format
+msgid "Error: Could not delete IRC server {1} from network {2} for user {3}."
+msgstr ""
+
+#: controlpanel.cpp:1329
+msgid "Usage: Reconnect <username> <network>"
+msgstr ""
+
+#: controlpanel.cpp:1356
+#, c++-format
+msgid "Queued network {1} of user {2} for a reconnect."
+msgstr ""
+
+#: controlpanel.cpp:1365
+msgid "Usage: Disconnect <username> <network>"
+msgstr ""
+
+#: controlpanel.cpp:1380
+#, c++-format
+msgid "Closed IRC connection for network {1} of user {2}."
+msgstr ""
+
+#: controlpanel.cpp:1395 controlpanel.cpp:1400
+msgctxt "listctcp"
+msgid "Request"
+msgstr ""
+
+#: controlpanel.cpp:1396 controlpanel.cpp:1401
+msgctxt "listctcp"
+msgid "Reply"
+msgstr ""
+
+#: controlpanel.cpp:1405
+#, c++-format
+msgid "No CTCP replies for user {1} are configured"
+msgstr ""
+
+#: controlpanel.cpp:1408
+#, c++-format
+msgid "CTCP replies for user {1}:"
+msgstr ""
+
+#: controlpanel.cpp:1424
+msgid "Usage: AddCTCP [user] [request] [reply]"
+msgstr ""
+
+#: controlpanel.cpp:1426
+msgid ""
+"This will cause ZNC to reply to the CTCP instead of forwarding it to clients."
+msgstr ""
+
+#: controlpanel.cpp:1429
+msgid "An empty reply will cause the CTCP request to be blocked."
+msgstr ""
+
+#: controlpanel.cpp:1443
+#, c++-format
+msgid "CTCP requests {1} to user {2} will now be blocked."
+msgstr ""
+
+#: controlpanel.cpp:1447
+#, c++-format
+msgid "CTCP requests {1} to user {2} will now get reply: {3}"
+msgstr ""
+
+#: controlpanel.cpp:1469
+msgid "Usage: DelCTCP [user] [request]"
+msgstr ""
+
+#: controlpanel.cpp:1475
+#, c++-format
+msgid "CTCP requests {1} to user {2} will now be sent to IRC clients"
+msgstr ""
+
+#: controlpanel.cpp:1479
+#, c++-format
+msgid ""
+"CTCP requests {1} to user {2} will be sent to IRC clients (nothing has "
+"changed)"
+msgstr ""
+
+#: controlpanel.cpp:1489 controlpanel.cpp:1563
+msgid "Loading modules has been disabled."
+msgstr ""
+
+#: controlpanel.cpp:1498
+#, c++-format
+msgid "Error: Unable to load module {1}: {2}"
+msgstr ""
+
+#: controlpanel.cpp:1501
+#, c++-format
+msgid "Loaded module {1}"
+msgstr ""
+
+#: controlpanel.cpp:1506
+#, c++-format
+msgid "Error: Unable to reload module {1}: {2}"
+msgstr ""
+
+#: controlpanel.cpp:1509
+#, c++-format
+msgid "Reloaded module {1}"
+msgstr ""
+
+#: controlpanel.cpp:1513
+#, c++-format
+msgid "Error: Unable to load module {1} because it is already loaded"
+msgstr ""
+
+#: controlpanel.cpp:1524
+msgid "Usage: LoadModule <username> <modulename> [args]"
+msgstr ""
+
+#: controlpanel.cpp:1543
+msgid "Usage: LoadNetModule <username> <network> <modulename> [args]"
+msgstr ""
+
+#: controlpanel.cpp:1568
+#, c++-format
+msgid "Please use /znc unloadmod {1}"
+msgstr ""
+
+#: controlpanel.cpp:1574
+#, c++-format
+msgid "Error: Unable to unload module {1}: {2}"
+msgstr ""
+
+#: controlpanel.cpp:1577
+#, c++-format
+msgid "Unloaded module {1}"
+msgstr ""
+
+#: controlpanel.cpp:1586
+msgid "Usage: UnloadModule <username> <modulename>"
+msgstr ""
+
+#: controlpanel.cpp:1603
+msgid "Usage: UnloadNetModule <username> <network> <modulename>"
+msgstr ""
+
+#: controlpanel.cpp:1620 controlpanel.cpp:1626
+msgctxt "listmodules"
+msgid "Name"
+msgstr ""
+
+#: controlpanel.cpp:1621 controlpanel.cpp:1627
+msgctxt "listmodules"
+msgid "Arguments"
+msgstr ""
+
+#: controlpanel.cpp:1646
+#, c++-format
+msgid "User {1} has no modules loaded."
+msgstr ""
+
+#: controlpanel.cpp:1650
+#, c++-format
+msgid "Modules loaded for user {1}:"
+msgstr ""
+
+#: controlpanel.cpp:1670
+#, c++-format
+msgid "Network {1} of user {2} has no modules loaded."
+msgstr ""
+
+#: controlpanel.cpp:1675
+#, c++-format
+msgid "Modules loaded for network {1} of user {2}:"
+msgstr ""
+
+#: controlpanel.cpp:1682
+msgid "[command] [variable]"
+msgstr ""
+
+#: controlpanel.cpp:1683
+msgid "Prints help for matching commands and variables"
+msgstr ""
+
+#: controlpanel.cpp:1686
+msgid "<variable> [username]"
+msgstr ""
+
+#: controlpanel.cpp:1687
+msgid "Prints the variable's value for the given or current user"
+msgstr ""
+
+#: controlpanel.cpp:1689
+msgid "<variable> <username> <value>"
+msgstr ""
+
+#: controlpanel.cpp:1690
+msgid "Sets the variable's value for the given user"
+msgstr ""
+
+#: controlpanel.cpp:1692
+msgid "<variable> [username] [network]"
+msgstr ""
+
+#: controlpanel.cpp:1693
+msgid "Prints the variable's value for the given network"
+msgstr ""
+
+#: controlpanel.cpp:1695
+msgid "<variable> <username> <network> <value>"
+msgstr ""
+
+#: controlpanel.cpp:1696
+msgid "Sets the variable's value for the given network"
+msgstr ""
+
+#: controlpanel.cpp:1698
+msgid "<variable> [username] <network> <chan>"
+msgstr ""
+
+#: controlpanel.cpp:1699
+msgid "Prints the variable's value for the given channel"
+msgstr ""
+
+#: controlpanel.cpp:1702
+msgid "<variable> <username> <network> <chan> <value>"
+msgstr ""
+
+#: controlpanel.cpp:1703
+msgid "Sets the variable's value for the given channel"
+msgstr ""
+
+#: controlpanel.cpp:1705 controlpanel.cpp:1708
+msgid "<username> <network> <chan>"
+msgstr ""
+
+#: controlpanel.cpp:1706
+msgid "Adds a new channel"
+msgstr ""
+
+#: controlpanel.cpp:1709
+msgid "Deletes a channel"
+msgstr ""
+
+#: controlpanel.cpp:1711
+msgid "Lists users"
+msgstr ""
+
+#: controlpanel.cpp:1713
+msgid "<username> <password>"
+msgstr ""
+
+#: controlpanel.cpp:1714
+msgid "Adds a new user"
+msgstr ""
+
+#: controlpanel.cpp:1716 controlpanel.cpp:1739 controlpanel.cpp:1753
+msgid "<username>"
+msgstr ""
+
+#: controlpanel.cpp:1716
+msgid "Deletes a user"
+msgstr ""
+
+#: controlpanel.cpp:1718
+msgid "<old username> <new username>"
+msgstr ""
+
+#: controlpanel.cpp:1719
+msgid "Clones a user"
+msgstr ""
+
+#: controlpanel.cpp:1721 controlpanel.cpp:1724
+msgid "<username> <network> <server>"
+msgstr ""
+
+#: controlpanel.cpp:1722
+msgid "Adds a new IRC server for the given or current user"
+msgstr ""
+
+#: controlpanel.cpp:1725
+msgid "Deletes an IRC server from the given or current user"
+msgstr ""
+
+#: controlpanel.cpp:1727 controlpanel.cpp:1730 controlpanel.cpp:1750
+msgid "<username> <network>"
+msgstr ""
+
+#: controlpanel.cpp:1728
+msgid "Cycles the user's IRC server connection"
+msgstr ""
+
+#: controlpanel.cpp:1731
+msgid "Disconnects the user from their IRC server"
+msgstr ""
+
+#: controlpanel.cpp:1733
+msgid "<username> <modulename> [args]"
+msgstr ""
+
+#: controlpanel.cpp:1734
+msgid "Loads a Module for a user"
+msgstr ""
+
+#: controlpanel.cpp:1736
+msgid "<username> <modulename>"
+msgstr ""
+
+#: controlpanel.cpp:1737
+msgid "Removes a Module of a user"
+msgstr ""
+
+#: controlpanel.cpp:1740
+msgid "Get the list of modules for a user"
+msgstr ""
+
+#: controlpanel.cpp:1743
+msgid "<username> <network> <modulename> [args]"
+msgstr ""
+
+#: controlpanel.cpp:1744
+msgid "Loads a Module for a network"
+msgstr ""
+
+#: controlpanel.cpp:1747
+msgid "<username> <network> <modulename>"
+msgstr ""
+
+#: controlpanel.cpp:1748
+msgid "Removes a Module of a network"
+msgstr ""
+
+#: controlpanel.cpp:1751
+msgid "Get the list of modules for a network"
+msgstr ""
+
+#: controlpanel.cpp:1754
+msgid "List the configured CTCP replies"
+msgstr ""
+
+#: controlpanel.cpp:1756
+msgid "<username> <ctcp> [reply]"
+msgstr ""
+
+#: controlpanel.cpp:1757
+msgid "Configure a new CTCP reply"
+msgstr ""
+
+#: controlpanel.cpp:1759
+msgid "<username> <ctcp>"
+msgstr ""
+
+#: controlpanel.cpp:1760
+msgid "Remove a CTCP reply"
+msgstr ""
+
+#: controlpanel.cpp:1764 controlpanel.cpp:1767
+msgid "[username] <network>"
+msgstr ""
+
+#: controlpanel.cpp:1765
+msgid "Add a network for a user"
+msgstr ""
+
+#: controlpanel.cpp:1768
+msgid "Delete a network for a user"
+msgstr ""
+
+#: controlpanel.cpp:1770
+msgid "[username]"
+msgstr ""
+
+#: controlpanel.cpp:1771
+msgid "List all networks for a user"
+msgstr ""
+
+#: controlpanel.cpp:1784
+msgid ""
+"Dynamic configuration through IRC. Allows editing only yourself if you're "
+"not ZNC admin."
+msgstr ""

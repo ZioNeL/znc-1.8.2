@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2004-2020 ZNC, see the NOTICE file for details.
+ * Copyright (C) 2004-2025 ZNC, see the NOTICE file for details.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -99,82 +99,6 @@ class CWebAdminMod : public CModule {
 
     ~CWebAdminMod() override {}
 
-    bool OnLoad(const CString& sArgStr, CString& sMessage) override {
-        if (sArgStr.empty() || CModInfo::GlobalModule != GetType()) return true;
-
-        // We don't accept any arguments, but for backwards
-        // compatibility we have to do some magic here.
-        sMessage = "Arguments converted to new syntax";
-
-        bool bSSL = false;
-        bool bIPv6 = false;
-        bool bShareIRCPorts = true;
-        unsigned short uPort = 8080;
-        CString sArgs(sArgStr);
-        CString sPort;
-        CString sListenHost;
-        CString sURIPrefix;
-
-        while (sArgs.Left(1) == "-") {
-            CString sOpt = sArgs.Token(0);
-            sArgs = sArgs.Token(1, true);
-
-            if (sOpt.Equals("-IPV6")) {
-                bIPv6 = true;
-            } else if (sOpt.Equals("-IPV4")) {
-                bIPv6 = false;
-            } else if (sOpt.Equals("-noircport")) {
-                bShareIRCPorts = false;
-            } else {
-                // Uhm... Unknown option? Let's just ignore all
-                // arguments, older versions would have returned
-                // an error and denied loading
-                return true;
-            }
-        }
-
-        // No arguments left: Only port sharing
-        if (sArgs.empty() && bShareIRCPorts) return true;
-
-        if (sArgs.find(" ") != CString::npos) {
-            sListenHost = sArgs.Token(0);
-            sPort = sArgs.Token(1, true);
-        } else {
-            sPort = sArgs;
-        }
-
-        if (sPort.Left(1) == "+") {
-            sPort.TrimLeft("+");
-            bSSL = true;
-        }
-
-        if (!sPort.empty()) {
-            uPort = sPort.ToUShort();
-        }
-
-        if (!bShareIRCPorts) {
-            // Make all existing listeners IRC-only
-            const vector<CListener*>& vListeners = CZNC::Get().GetListeners();
-            for (CListener* pListener : vListeners) {
-                pListener->SetAcceptType(CListener::ACCEPT_IRC);
-            }
-        }
-
-        // Now turn that into a listener instance
-        CListener* pListener = new CListener(
-            uPort, sListenHost, sURIPrefix, bSSL,
-            (!bIPv6 ? ADDR_IPV4ONLY : ADDR_ALL), CListener::ACCEPT_HTTP);
-
-        if (!pListener->Listen()) {
-            sMessage = "Failed to add backwards-compatible listener";
-            return false;
-        }
-        CZNC::Get().AddListener(pListener);
-
-        SetArgs("");
-        return true;
-    }
-
     CUser* GetNewUser(CWebSock& WebSock, CUser* pUser) {
         std::shared_ptr<CWebSession> spSession = WebSock.GetSession();
         CString sUsername = WebSock.GetParam("newuser");
@@ -231,9 +155,11 @@ class CWebAdminMod : public CModule {
         }
 
         WebSock.GetRawParam("ctcpreplies").Split("\n", vsArgs);
-        for (const CString& sReply : vsArgs) {
-            pNewUser->AddCTCPReply(sReply.Token(0).Trim_n(),
-                                   sReply.Token(1, true).Trim_n());
+        if (spSession->IsAdmin() || !spSession->GetUser()->DenySetCTCPReplies()) {
+            for (const CString& sReply : vsArgs) {
+                pNewUser->AddCTCPReply(sReply.Token(0).Trim_n(),
+                                    sReply.Token(1, true).Trim_n());
+            }
         }
 
         sArg = WebSock.GetParam("nick");
@@ -249,16 +175,28 @@ class CWebAdminMod : public CModule {
             pNewUser->SetStatusPrefix(sArg);
         }
         sArg = WebSock.GetParam("ident");
-        if (!sArg.empty()) {
-            pNewUser->SetIdent(sArg);
+        if (spSession->IsAdmin() || !spSession->GetUser()->DenySetIdent()) {
+            if (!sArg.empty()) {
+                pNewUser->SetIdent(sArg);
+            }
+        } else if (pUser) {
+            pNewUser->SetIdent(pUser->GetIdent());
         }
         sArg = WebSock.GetParam("realname");
-        if (!sArg.empty()) {
-            pNewUser->SetRealName(sArg);
+        if (spSession->IsAdmin() || !spSession->GetUser()->DenySetRealName()) {
+            if (!sArg.empty()) {
+                pNewUser->SetRealName(sArg);
+            }
+        } else if (pUser) {
+            pNewUser->SetRealName(pUser->GetRealName());
         }
         sArg = WebSock.GetParam("quitmsg");
-        if (!sArg.empty()) {
-            pNewUser->SetQuitMsg(sArg);
+        if (spSession->IsAdmin() || !spSession->GetUser()->DenySetQuitMsg()) {
+            if (!sArg.empty()) {
+                pNewUser->SetQuitMsg(sArg);
+            }
+        } else if (pUser) {
+            pNewUser->SetQuitMsg(pUser->GetQuitMsg());
         }
         sArg = WebSock.GetParam("chanmodes");
         if (!sArg.empty()) {
@@ -353,6 +291,16 @@ class CWebAdminMod : public CModule {
             pNewUser->SetDenyLoadMod(WebSock.GetParam("denyloadmod").ToBool());
             pNewUser->SetDenySetBindHost(
                 WebSock.GetParam("denysetbindhost").ToBool());
+            pNewUser->SetDenySetIdent(
+                WebSock.GetParam("denysetident").ToBool());
+            pNewUser->SetDenySetNetwork(
+                WebSock.GetParam("denysetnetwork").ToBool());
+            pNewUser->SetDenySetRealName(
+                WebSock.GetParam("denysetrealname").ToBool());
+            pNewUser->SetDenySetQuitMsg(
+                WebSock.GetParam("denysetquitmsg").ToBool());
+            pNewUser->SetDenySetCTCPReplies(
+                WebSock.GetParam("denysetctcpreplies").ToBool());
             pNewUser->SetAuthOnlyViaModule(
                 WebSock.GetParam("authonlyviamodule").ToBool());
             sArg = WebSock.GetParam("maxnetworks");
@@ -360,6 +308,11 @@ class CWebAdminMod : public CModule {
         } else if (pUser) {
             pNewUser->SetDenyLoadMod(pUser->DenyLoadMod());
             pNewUser->SetDenySetBindHost(pUser->DenySetBindHost());
+            pNewUser->SetDenySetIdent(pUser->DenySetIdent());
+            pNewUser->SetDenySetNetwork(pUser->DenySetNetwork());
+            pNewUser->SetDenySetRealName(pUser->DenySetRealName());
+            pNewUser->SetDenySetQuitMsg(pUser->DenySetQuitMsg());
+            pNewUser->SetDenySetCTCPReplies(pUser->DenySetCTCPReplies());
             pNewUser->SetAuthOnlyViaModule(pUser->AuthOnlyViaModule());
             pNewUser->SetMaxNetworks(pUser->MaxNetworks());
         }
@@ -514,11 +467,16 @@ class CWebAdminMod : public CModule {
                 return false;
             }
 
-            if (pUser) {
+            if (!pUser) {
+                WebSock.PrintErrorPage(t_s("No such user"));
+                return true;
+            }
+
+            if (spSession->IsAdmin() || !spSession->GetUser()->DenySetNetwork()) {
                 return NetworkPage(WebSock, Tmpl, pUser);
             }
 
-            WebSock.PrintErrorPage(t_s("No such user"));
+            WebSock.PrintErrorPage(t_s("Permission denied"));
             return true;
         } else if (sPageName == "editnetwork") {
             CIRCNetwork* pNetwork = SafeGetNetworkFromParam(WebSock);
@@ -551,7 +509,12 @@ class CWebAdminMod : public CModule {
                 return false;
             }
 
-            return DelNetwork(WebSock, pUser, Tmpl);
+            if (spSession->IsAdmin() || !spSession->GetUser()->DenySetNetwork()) {
+                return DelNetwork(WebSock, pUser, Tmpl);
+            }
+
+            WebSock.PrintErrorPage(t_s("Permission denied"));
+            return true;
         } else if (sPageName == "editchan") {
             CIRCNetwork* pNetwork = SafeGetNetworkFromParam(WebSock);
 
@@ -753,9 +716,9 @@ class CWebAdminMod : public CModule {
 
             CTemplate& o2 = Tmpl.AddRow("OptionLoop");
             o2["Name"] = "autoclearchanbuffer";
-            o2["DisplayName"] = t_s("Auto Clear Chan Buffer");
+            o2["DisplayName"] = t_s("Auto clear chan buffer");
             o2["Tooltip"] =
-                t_s("Automatically Clear Channel Buffer After Playback");
+                t_s("Automatically clear channel buffer after playback");
             if ((pChan && pChan->AutoClearChanBuffer()) ||
                 (!pChan && pUser->AutoClearChanBuffer())) {
                 o2["Checked"] = "true";
@@ -779,7 +742,7 @@ class CWebAdminMod : public CModule {
                 CTemplate& mod = Tmpl.AddRow("EmbeddedModuleLoop");
                 mod.insert(Tmpl.begin(), Tmpl.end());
                 mod["WebadminAction"] = "display";
-                if ((*i)->OnEmbeddedWebRequest(WebSock, "webadmin/channel",
+                if ((*i)->DoEmbeddedWebRequest(WebSock, "webadmin/channel",
                                                mod)) {
                     mod["Embed"] = WebSock.FindTmpl(*i, "WebadminChan.tmpl");
                     mod["ModName"] = (*i)->GetModName();
@@ -853,7 +816,7 @@ class CWebAdminMod : public CModule {
         TmplMod["ChanName"] = pChan->GetName();
         TmplMod["WebadminAction"] = "change";
         FOR_EACH_MODULE(it, pNetwork) {
-            (*it)->OnEmbeddedWebRequest(WebSock, "webadmin/channel", TmplMod);
+            (*it)->DoEmbeddedWebRequest(WebSock, "webadmin/channel", TmplMod);
         }
 
         if (!CZNC::Get().WriteConfig()) {
@@ -882,9 +845,8 @@ class CWebAdminMod : public CModule {
         std::shared_ptr<CWebSession> spSession = WebSock.GetSession();
         Tmpl.SetFile("add_edit_network.tmpl");
 
-        if (!pNetwork && !spSession->IsAdmin()){
-            WebSock.PrintErrorPage(t_s(
-		"You must be an administrator to add a new network.  Please contact an administrator for assistance."));
+        if (!pNetwork && !spSession->IsAdmin() && pUser->DenySetNetwork()) {
+            WebSock.PrintErrorPage(t_s("Permission denied"));
             return true;
         }
 
@@ -899,6 +861,12 @@ class CWebAdminMod : public CModule {
 
         if (!WebSock.GetParam("submitted").ToUInt()) {
             Tmpl["Username"] = pUser->GetUsername();
+
+            CTemplate& breadUser = Tmpl.AddRow("BreadCrumbs");
+            breadUser["Text"] = t_f("Edit User [{1}]")(pUser->GetUsername());
+            breadUser["URL"] =
+                GetWebPath() + "edituser?user=" + pUser->GetUsername();
+
             CTemplate& breadNet = Tmpl.AddRow("BreadCrumbs");
 
             CIRCNetwork EmptyNetwork(pUser, "");
@@ -974,19 +942,37 @@ class CWebAdminMod : public CModule {
                 Tmpl["BindHost"] = pNetwork->GetBindHost();
             }
 
-            CTemplate& breadUser = Tmpl.AddRow("BreadCrumbs");
-            breadUser["Text"] = t_f("Edit User [{1}]")(pUser->GetUsername());
-            breadUser["URL"] =
-                GetWebPath() + "edituser?user=" + pUser->GetUsername();
+            if (spSession->IsAdmin() ||
+                !spSession->GetUser()->DenySetNetwork()) {
+                Tmpl["NameEdit"] = "true";
+            }
 
             Tmpl["Name"] = pNetwork->GetName();
-
             Tmpl["Nick"] = pNetwork->GetNick();
             Tmpl["AltNick"] = pNetwork->GetAltNick();
+
+            if (spSession->IsAdmin() ||
+                !spSession->GetUser()->DenySetIdent()) {
+                Tmpl["IdentEdit"] = "true";
+            }
             Tmpl["Ident"] = pNetwork->GetIdent();
+
+            if (spSession->IsAdmin() ||
+                !spSession->GetUser()->DenySetRealName()) {
+                Tmpl["RealNameEdit"] = "true";
+            }
             Tmpl["RealName"] = pNetwork->GetRealName();
 
+            if (spSession->IsAdmin() ||
+                !spSession->GetUser()->DenySetQuitMsg()) {
+                Tmpl["QuitMsgEdit"] = "true";
+            }
             Tmpl["QuitMsg"] = pNetwork->GetQuitMsg();
+
+            Tmpl["NetworkEdit"] =
+                spSession->IsAdmin() || !spSession->GetUser()->DenySetNetwork()
+                ? "true" : "false";
+            Tmpl["EditUnixSockets"] = spSession->IsAdmin() ? "true" : "false";
 
             Tmpl["FloodProtection"] =
                 CString(CIRCSock::IsFloodProtected(pNetwork->GetFloodRate()));
@@ -1007,6 +993,7 @@ class CWebAdminMod : public CModule {
             }
 
             const vector<CChan*>& Channels = pNetwork->GetChans();
+            unsigned int uIndex = 1;
             for (const CChan* pChan : Channels) {
                 CTemplate& l = Tmpl.AddRow("ChannelLoop");
 
@@ -1027,6 +1014,9 @@ class CWebAdminMod : public CModule {
                 if (pChan->InConfig()) {
                     l["InConfig"] = "true";
                 }
+
+                l["MaxIndex"] = CString(Channels.size());
+                l["Index"] = CString(uIndex++);
             }
             for (const CString& sFP : pNetwork->GetTrustedFingerprints()) {
                 CTemplate& l = Tmpl.AddRow("TrustedFingerprints");
@@ -1037,7 +1027,7 @@ class CWebAdminMod : public CModule {
                 CTemplate& mod = Tmpl.AddRow("EmbeddedModuleLoop");
                 mod.insert(Tmpl.begin(), Tmpl.end());
                 mod["WebadminAction"] = "display";
-                if ((*i)->OnEmbeddedWebRequest(WebSock, "webadmin/network",
+                if ((*i)->DoEmbeddedWebRequest(WebSock, "webadmin/network",
                                                mod)) {
                     mod["Embed"] = WebSock.FindTmpl(*i, "WebadminNetwork.tmpl");
                     mod["ModName"] = (*i)->GetModName();
@@ -1079,22 +1069,24 @@ class CWebAdminMod : public CModule {
             WebSock.PrintErrorPage(t_s("Network name is a required argument"));
             return true;
         }
-        if (!pNetwork || pNetwork->GetName() != sName) {
-            CString sNetworkAddError;
-            CIRCNetwork* pOldNetwork = pNetwork;
-            pNetwork = pUser->AddNetwork(sName, sNetworkAddError);
-            if (!pNetwork) {
-                WebSock.PrintErrorPage(sNetworkAddError);
-                return true;
-            }
-            if (pOldNetwork) {
-                for (CModule* pModule : pOldNetwork->GetModules()) {
-                    CString sPath = pUser->GetUserPath() + "/networks/" +
-                                    sName + "/moddata/" + pModule->GetModName();
-                    pModule->MoveRegistry(sPath);
+        if (spSession->IsAdmin() || !spSession->GetUser()->DenySetNetwork()) {
+            if (!pNetwork || pNetwork->GetName() != sName) {
+                CString sNetworkAddError;
+                CIRCNetwork* pOldNetwork = pNetwork;
+                pNetwork = pUser->AddNetwork(sName, sNetworkAddError);
+                if (!pNetwork) {
+                    WebSock.PrintErrorPage(sNetworkAddError);
+                    return true;
                 }
-                pNetwork->Clone(*pOldNetwork, false);
-                pUser->DeleteNetwork(pOldNetwork->GetName());
+                if (pOldNetwork) {
+                    for (CModule* pModule : pOldNetwork->GetModules()) {
+                        CString sPath = pUser->GetUserPath() + "/networks/" +
+                                        sName + "/moddata/" + pModule->GetModName();
+                        pModule->MoveRegistry(sPath);
+                    }
+                    pNetwork->Clone(*pOldNetwork, false);
+                    pUser->DeleteNetwork(pOldNetwork->GetName());
+                }
             }
         }
 
@@ -1102,10 +1094,18 @@ class CWebAdminMod : public CModule {
 
         pNetwork->SetNick(WebSock.GetParam("nick"));
         pNetwork->SetAltNick(WebSock.GetParam("altnick"));
-        pNetwork->SetIdent(WebSock.GetParam("ident"));
-        pNetwork->SetRealName(WebSock.GetParam("realname"));
 
-        pNetwork->SetQuitMsg(WebSock.GetParam("quitmsg"));
+        if (spSession->IsAdmin() || !spSession->GetUser()->DenySetIdent()) {
+            pNetwork->SetIdent(WebSock.GetParam("ident"));
+        }
+
+        if (spSession->IsAdmin() || !spSession->GetUser()->DenySetRealName()) {
+            pNetwork->SetRealName(WebSock.GetParam("realname"));
+        }
+
+        if (spSession->IsAdmin() || !spSession->GetUser()->DenySetQuitMsg()) {
+            pNetwork->SetQuitMsg(WebSock.GetParam("quitmsg"));
+        }
 
         pNetwork->SetIRCConnectEnabled(WebSock.GetParam("doconnect").ToBool());
 
@@ -1147,13 +1147,26 @@ class CWebAdminMod : public CModule {
 
         VCString vsArgs;
 
-	if (spSession->IsAdmin()) {
-	pNetwork->DelServers();
-        WebSock.GetRawParam("servers").Split("\n", vsArgs);
-        for (const CString& sServer : vsArgs) {
-            pNetwork->AddServer(sServer.Trim_n());
-         }
-	}
+        if (spSession->IsAdmin() || !spSession->GetUser()->DenySetNetwork()) {
+            std::set<CServer> vAllowedUnixServers;
+            for (const CServer* pServer : pNetwork->GetServers()) {
+                if (pServer->IsUnixSocket()) {
+                    vAllowedUnixServers.insert(*pServer);
+                }
+            }
+            pNetwork->DelServers();
+            WebSock.GetRawParam("servers").Split("\n", vsArgs);
+            for (const CString& sServer : vsArgs) {
+                CServer Server = CServer::Parse(sServer);
+                if (Server.IsUnixSocket() && !spSession->IsAdmin() &&
+                    vAllowedUnixServers.count(Server) == 0) {
+                    // For non-admins, allow unix sockets only if they had these
+                    // exact servers before.
+                    continue;
+                }
+                pNetwork->AddServer(sServer.Trim_n());
+            }
+        }
 
         WebSock.GetRawParam("fingerprints").Split("\n", vsArgs);
         pNetwork->ClearTrustedFingerprints();
@@ -1165,6 +1178,13 @@ class CWebAdminMod : public CModule {
         for (const CString& sChan : vsArgs) {
             CChan* pChan = pNetwork->FindChan(sChan.TrimRight_n("\r"));
             if (pChan) {
+                CString sError;
+                if (!pNetwork->MoveChan(
+                        sChan, WebSock.GetParam("index_" + sChan).ToUInt() - 1,
+                        sError)) {
+                    WebSock.PrintErrorPage(sError);
+                    return true;
+                }
                 pChan->SetInConfig(WebSock.GetParam("save_" + sChan).ToBool());
             }
         }
@@ -1226,7 +1246,7 @@ class CWebAdminMod : public CModule {
         TmplMod["Name"] = pNetwork->GetName();
         TmplMod["WebadminAction"] = "change";
         FOR_EACH_MODULE(it, make_pair(pUser, pNetwork)) {
-            (*it)->OnEmbeddedWebRequest(WebSock, "webadmin/network", TmplMod);
+            (*it)->DoEmbeddedWebRequest(WebSock, "webadmin/network", TmplMod);
         }
 
         if (!CZNC::Get().WriteConfig()) {
@@ -1248,8 +1268,7 @@ class CWebAdminMod : public CModule {
     }
 
     bool DelNetwork(CWebSock& WebSock, CUser* pUser, CTemplate& Tmpl) {
-        std::shared_ptr<CWebSession> spSession = WebSock.GetSession();
-    CString sNetwork = WebSock.GetParam("name");
+        CString sNetwork = WebSock.GetParam("name");
         if (sNetwork.empty() && !WebSock.IsPost()) {
             sNetwork = WebSock.GetParam("name", false);
         }
@@ -1258,11 +1277,6 @@ class CWebAdminMod : public CModule {
             WebSock.PrintErrorPage(t_s("No such user"));
             return true;
         }
-	if (!spSession->IsAdmin()) {
-		WebSock.PrintErrorPage(t_s("You must be an administrator to remove a network.  Please contact an administrator for assistance."));
-		return true;
-	}
-
 
         if (sNetwork.empty()) {
             WebSock.PrintErrorPage(
@@ -1350,9 +1364,33 @@ class CWebAdminMod : public CModule {
             Tmpl["Nick"] = pUser->GetNick();
             Tmpl["AltNick"] = pUser->GetAltNick();
             Tmpl["StatusPrefix"] = pUser->GetStatusPrefix();
-            Tmpl["Ident"] = pUser->GetIdent();
-            Tmpl["RealName"] = pUser->GetRealName();
-            Tmpl["QuitMsg"] = pUser->GetQuitMsg();
+
+            if (spSession->IsAdmin() ||
+                !spSession->GetUser()->DenySetIdent()) {
+                Tmpl["IdentEdit"] = "true";
+                Tmpl["Ident"] = pUser->GetIdent();
+            }
+
+            if (spSession->IsAdmin() ||
+                !spSession->GetUser()->DenySetRealName()) {
+                Tmpl["RealNameEdit"] = "true";
+                Tmpl["RealName"] = pUser->GetRealName();
+            }
+
+            if (spSession->IsAdmin() ||
+                !spSession->GetUser()->DenySetQuitMsg()) {
+                Tmpl["QuitMsgEdit"] = "true";
+                Tmpl["QuitMsg"] = pUser->GetQuitMsg();
+            }
+
+            Tmpl["NetworkEdit"] =
+                spSession->IsAdmin() || !spSession->GetUser()->DenySetNetwork()
+                ? "true" : "false";
+
+            Tmpl["CTCPEdit"] =
+                spSession->IsAdmin() || !spSession->GetUser()->DenySetCTCPReplies()
+                ? "true" : "false";
+
             Tmpl["DefaultChanModes"] = pUser->GetDefaultChanModes();
             Tmpl["ChanBufferSize"] = CString(pUser->GetChanBufferSize());
             Tmpl["QueryBufferSize"] = CString(pUser->GetQueryBufferSize());
@@ -1380,9 +1418,11 @@ class CWebAdminMod : public CModule {
                 l["IRCNick"] = pNetwork->GetIRCNick().GetNick();
                 CServer* pServer = pNetwork->GetCurrentServer();
                 if (pServer) {
-                    l["Server"] = pServer->GetName() + ":" +
-                                  (pServer->IsSSL() ? "+" : "") +
-                                  CString(pServer->GetPort());
+                    l["Server"] = pServer->IsUnixSocket()
+                                      ? "unix:" + pServer->GetName()
+                                      : pServer->GetName() + ":" +
+                                            (pServer->IsSSL() ? "+" : "") +
+                                            CString(pServer->GetPort());
                 }
             }
 
@@ -1521,9 +1561,9 @@ class CWebAdminMod : public CModule {
 
             CTemplate& o1 = Tmpl.AddRow("OptionLoop");
             o1["Name"] = "autoclearchanbuffer";
-            o1["DisplayName"] = t_s("Auto Clear Chan Buffer");
+            o1["DisplayName"] = t_s("Auto clear chan buffer");
             o1["Tooltip"] =
-                t_s("Automatically Clear Channel Buffer After Playback (the "
+                t_s("Automatically clear channel buffer after playback (the "
                     "default value for new channels)");
             if (pUser->AutoClearChanBuffer()) {
                 o1["Checked"] = "true";
@@ -1533,21 +1573,21 @@ class CWebAdminMod : public CModule {
 
             CTemplate& o4 = Tmpl.AddRow("OptionLoop");
             o4["Name"] = "multiclients";
-            o4["DisplayName"] = t_s("Multi Clients");
+            o4["DisplayName"] = t_s("Allow multiple clients");
             if (pUser->MultiClients()) {
                 o4["Checked"] = "true";
             }
 
             CTemplate& o7 = Tmpl.AddRow("OptionLoop");
             o7["Name"] = "appendtimestamp";
-            o7["DisplayName"] = t_s("Append Timestamps");
+            o7["DisplayName"] = t_s("Append timestamps");
             if (pUser->GetTimestampAppend()) {
                 o7["Checked"] = "true";
             }
 
             CTemplate& o8 = Tmpl.AddRow("OptionLoop");
             o8["Name"] = "prependtimestamp";
-            o8["DisplayName"] = t_s("Prepend Timestamps");
+            o8["DisplayName"] = t_s("Prepend timestamps");
             if (pUser->GetTimestampPrepend()) {
                 o8["Checked"] = "true";
             }
@@ -1572,26 +1612,65 @@ class CWebAdminMod : public CModule {
 
                 CTemplate& o11 = Tmpl.AddRow("OptionLoop");
                 o11["Name"] = "denysetbindhost";
-                o11["DisplayName"] = t_s("Deny SetBindHost");
+                o11["DisplayName"] = t_s("Deny setting BindHost");
                 if (pUser->DenySetBindHost()) {
                     o11["Checked"] = "true";
                 }
+
+                CTemplate& o12 = Tmpl.AddRow("OptionLoop");
+                o12["Name"] = "denysetident";
+                o12["DisplayName"] = t_s("Deny setting Ident");
+                if (pUser->DenySetIdent()) {
+                    o12["Checked"] = "true";
+                }
+
+                CTemplate& o13 = Tmpl.AddRow("OptionLoop");
+                o13["Name"] = "denysetnetwork";
+                o13["DisplayName"] = t_s("Deny editing networks/servers");
+                o13["Tooltip"] =
+                    t_s("Deny adding/deleting networks, setting network name and editing the server list");
+                if (pUser->DenySetNetwork()) {
+                    o13["Checked"] = "true";
+                }
+
+                CTemplate& o14 = Tmpl.AddRow("OptionLoop");
+                o14["Name"] = "denysetrealname";
+                o14["DisplayName"] = t_s("Deny setting RealName");
+                if (pUser->DenySetRealName()) {
+                    o14["Checked"] = "true";
+                }
+
+                CTemplate& o15 = Tmpl.AddRow("OptionLoop");
+                o15["Name"] = "denysetquitmsg";
+                o15["DisplayName"] = t_s("Deny setting quit message");
+                if (pUser->DenySetQuitMsg()) {
+                    o15["Checked"] = "true";
+                }
+
+                CTemplate& o16 = Tmpl.AddRow("OptionLoop");
+                o16["Name"] = "denysetctcpreplies";
+                o16["DisplayName"] = t_s("Deny setting CTCP replies");
+                o16["Tooltip"] =
+                    t_s("Block customizing CTCP replies for non-admin users");
+                if (pUser->DenySetCTCPReplies()) {
+                    o16["Checked"] = "true";
+                }
             }
 
-            CTemplate& o12 = Tmpl.AddRow("OptionLoop");
-            o12["Name"] = "autoclearquerybuffer";
-            o12["DisplayName"] = t_s("Auto Clear Query Buffer");
-            o12["Tooltip"] =
-                t_s("Automatically Clear Query Buffer After Playback");
+            CTemplate& o17 = Tmpl.AddRow("OptionLoop");
+            o17["Name"] = "autoclearquerybuffer";
+            o17["DisplayName"] = t_s("Auto clear query buffer");
+            o17["Tooltip"] =
+                t_s("Automatically clear query buffer after playback");
             if (pUser->AutoClearQueryBuffer()) {
-                o12["Checked"] = "true";
+                o17["Checked"] = "true";
             }
 
             FOR_EACH_MODULE(i, pUser) {
                 CTemplate& mod = Tmpl.AddRow("EmbeddedModuleLoop");
                 mod.insert(Tmpl.begin(), Tmpl.end());
                 mod["WebadminAction"] = "display";
-                if ((*i)->OnEmbeddedWebRequest(WebSock, "webadmin/user", mod)) {
+                if ((*i)->DoEmbeddedWebRequest(WebSock, "webadmin/user", mod)) {
                     mod["Embed"] = WebSock.FindTmpl(*i, "WebadminUser.tmpl");
                     mod["ModName"] = (*i)->GetModName();
                 }
@@ -1652,7 +1731,7 @@ class CWebAdminMod : public CModule {
         TmplMod["Username"] = sUsername;
         TmplMod["WebadminAction"] = "change";
         FOR_EACH_MODULE(it, pUser) {
-            (*it)->OnEmbeddedWebRequest(WebSock, "webadmin/user", TmplMod);
+            (*it)->DoEmbeddedWebRequest(WebSock, "webadmin/user", TmplMod);
         }
 
         if (!CZNC::Get().WriteConfig()) {
@@ -1781,33 +1860,10 @@ class CWebAdminMod : public CModule {
     }
 
     bool AddListener(CWebSock& WebSock, CTemplate& Tmpl) {
-        unsigned short uPort = WebSock.GetParam("port").ToUShort();
-        CString sHost = WebSock.GetParam("host");
         CString sURIPrefix = WebSock.GetParam("uriprefix");
-        if (sHost == "*") sHost = "";
         bool bSSL = WebSock.GetParam("ssl").ToBool();
-        bool bIPv4 = WebSock.GetParam("ipv4").ToBool();
-        bool bIPv6 = WebSock.GetParam("ipv6").ToBool();
         bool bIRC = WebSock.GetParam("irc").ToBool();
         bool bWeb = WebSock.GetParam("web").ToBool();
-
-        EAddrType eAddr = ADDR_ALL;
-        if (bIPv4) {
-            if (bIPv6) {
-                eAddr = ADDR_ALL;
-            } else {
-                eAddr = ADDR_IPV4ONLY;
-            }
-        } else {
-            if (bIPv6) {
-                eAddr = ADDR_IPV6ONLY;
-            } else {
-                WebSock.GetSession()->AddError(
-                    t_s("Choose either IPv4 or IPv6 or both."));
-                return SettingsPage(WebSock, Tmpl);
-            }
-        }
-
         CListener::EAcceptType eAccept;
         if (bIRC) {
             if (bWeb) {
@@ -1826,8 +1882,41 @@ class CWebAdminMod : public CModule {
         }
 
         CString sMessage;
-        if (CZNC::Get().AddListener(uPort, sHost, sURIPrefix, bSSL, eAddr,
-                                    eAccept, sMessage)) {
+        bool bResult;
+        if (WebSock.GetParam("type") == "TCP") {
+            unsigned short uPort = WebSock.GetParam("port").ToUShort();
+            CString sHost = WebSock.GetParam("host");
+            if (sHost == "*") sHost = "";
+            bool bIPv4 = WebSock.GetParam("ipv4").ToBool();
+            bool bIPv6 = WebSock.GetParam("ipv6").ToBool();
+
+            EAddrType eAddr = ADDR_ALL;
+            if (bIPv4) {
+                if (bIPv6) {
+                    eAddr = ADDR_ALL;
+                } else {
+                    eAddr = ADDR_IPV4ONLY;
+                }
+            } else {
+                if (bIPv6) {
+                    eAddr = ADDR_IPV6ONLY;
+                } else {
+                    WebSock.GetSession()->AddError(
+                        t_s("Choose either IPv4 or IPv6 or both."));
+                    return SettingsPage(WebSock, Tmpl);
+                }
+            }
+            bResult = CZNC::Get().AddListener(uPort, sHost, sURIPrefix, bSSL,
+                                              eAddr, eAccept, sMessage);
+        } else {
+            CString sPath = WebSock.GetParam("path");
+            CString sMode = WebSock.GetParam("mode");
+            CString sGroup = WebSock.GetParam("group");
+            bResult = CZNC::Get().AddUnixListener(sPath, sURIPrefix, bSSL,
+                                                  eAccept, sGroup, sMode, sMessage);
+        }
+
+        if (bResult) {
             if (!sMessage.empty()) {
                 WebSock.GetSession()->AddSuccess(sMessage);
             }
@@ -1843,28 +1932,34 @@ class CWebAdminMod : public CModule {
     }
 
     bool DelListener(CWebSock& WebSock, CTemplate& Tmpl) {
-        unsigned short uPort = WebSock.GetParam("port").ToUShort();
-        CString sHost = WebSock.GetParam("host");
-        bool bIPv4 = WebSock.GetParam("ipv4").ToBool();
-        bool bIPv6 = WebSock.GetParam("ipv6").ToBool();
+        CListener* pListener;
 
-        EAddrType eAddr = ADDR_ALL;
-        if (bIPv4) {
-            if (bIPv6) {
-                eAddr = ADDR_ALL;
+        if (WebSock.GetParam("type") == "TCP") {
+            unsigned short uPort = WebSock.GetParam("port").ToUShort();
+            CString sHost = WebSock.GetParam("host");
+            bool bIPv4 = WebSock.GetParam("ipv4").ToBool();
+            bool bIPv6 = WebSock.GetParam("ipv6").ToBool();
+
+            EAddrType eAddr = ADDR_ALL;
+            if (bIPv4) {
+                if (bIPv6) {
+                    eAddr = ADDR_ALL;
+                } else {
+                    eAddr = ADDR_IPV4ONLY;
+                }
             } else {
-                eAddr = ADDR_IPV4ONLY;
+                if (bIPv6) {
+                    eAddr = ADDR_IPV6ONLY;
+                } else {
+                    WebSock.GetSession()->AddError(t_s("Invalid request."));
+                    return SettingsPage(WebSock, Tmpl);
+                }
             }
+
+            pListener = CZNC::Get().FindListener(uPort, sHost, eAddr);
         } else {
-            if (bIPv6) {
-                eAddr = ADDR_IPV6ONLY;
-            } else {
-                WebSock.GetSession()->AddError(t_s("Invalid request."));
-                return SettingsPage(WebSock, Tmpl);
-            }
+            pListener = CZNC::Get().FindUnixListener(WebSock.GetParam("path"));
         }
-
-        CListener* pListener = CZNC::Get().FindListener(uPort, sHost, eAddr);
         if (pListener) {
             CZNC::Get().DelListener(pListener);
             if (!CZNC::Get().WriteConfig()) {
@@ -1904,44 +1999,62 @@ class CWebAdminMod : public CModule {
             for (const CListener* pListener : vpListeners) {
                 CTemplate& l = Tmpl.AddRow("ListenLoop");
 
-                l["Port"] = CString(pListener->GetPort());
-                l["BindHost"] = pListener->GetBindHost();
+                if (const CTCPListener* pTCPListener =
+                        dynamic_cast<const CTCPListener*>(pListener)) {
+                    l["Type"] = "TCP";
+                    l["Port"] = CString(pTCPListener->GetPort());
+                    l["BindHost"] = pTCPListener->GetBindHost();
+
+                    // simple protection for user from shooting his own foot
+                    // TODO check also for hosts/families
+                    // such check is only here, user still can forge HTTP request to
+                    // delete web port
+                    l["SuggestDeletion"] =
+                        CString(pTCPListener->GetPort() != WebSock.GetLocalPort());
+#ifdef HAVE_IPV6
+                    switch (pTCPListener->GetAddrType()) {
+                        case ADDR_IPV4ONLY:
+                            l["IsIPV4"] = "true";
+                            break;
+                        case ADDR_IPV6ONLY:
+                            l["IsIPV6"] = "true";
+                            break;
+                        case ADDR_ALL:
+                            l["IsIPV4"] = "true";
+                            l["IsIPV6"] = "true";
+                            break;
+                    }
+#else
+                    l["IsIPV4"] = "true";
+#endif
+                }
+                if (const CUnixListener* pUnixListener =
+                        dynamic_cast<const CUnixListener*>(pListener)) {
+                    l["Type"] = "Unix";
+                    l["Path"] = pUnixListener->GetPath();
+                    l["Mode"] = pUnixListener->GetMode();
+                    l["Group"] = pUnixListener->GetGroup();
+                    // We can't determine whether it's the same port, as it's
+                    // always "localhost". Just assume the user knows what he's
+                    // doing. Unix sockets are advanced topic anyway.
+                    l["SuggestDeletion"] = "true";
+                }
 
                 l["IsHTTP"] = CString(pListener->GetAcceptType() !=
                                      CListener::ACCEPT_IRC);
                 l["IsIRC"] = CString(pListener->GetAcceptType() !=
                                      CListener::ACCEPT_HTTP);
 
-                l["URIPrefix"] = pListener->GetURIPrefix() + "/";
-
-                // simple protection for user from shooting his own foot
-                // TODO check also for hosts/families
-                // such check is only here, user still can forge HTTP request to
-                // delete web port
-                l["SuggestDeletion"] =
-                    CString(pListener->GetPort() != WebSock.GetLocalPort());
+                CString sURIPrefix = pListener->GetURIPrefix();
+                if (!sURIPrefix.EndsWith("/")) {
+                    sURIPrefix += "/";
+                }
+                l["URIPrefix"] = sURIPrefix;
 
 #ifdef HAVE_LIBSSL
                 if (pListener->IsSSL()) {
                     l["IsSSL"] = "true";
                 }
-#endif
-
-#ifdef HAVE_IPV6
-                switch (pListener->GetAddrType()) {
-                    case ADDR_IPV4ONLY:
-                        l["IsIPV4"] = "true";
-                        break;
-                    case ADDR_IPV6ONLY:
-                        l["IsIPV6"] = "true";
-                        break;
-                    case ADDR_ALL:
-                        l["IsIPV4"] = "true";
-                        l["IsIPV6"] = "true";
-                        break;
-                }
-#else
-                l["IsIPV4"] = "true";
 #endif
             }
 

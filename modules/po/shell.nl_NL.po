@@ -6,13 +6,14 @@ msgstr ""
 "X-Crowdin-Project: znc-bouncer\n"
 "X-Crowdin-Project-ID: 289533\n"
 "X-Crowdin-Language: nl\n"
-"X-Crowdin-File: /1.8.x/modules/po/shell.pot\n"
-"X-Crowdin-File-ID: 390\n"
+"X-Crowdin-File: /1.10.x/modules/po/shell.pot\n"
+"X-Crowdin-File-ID: 628\n"
 "Project-Id-Version: znc-bouncer\n"
 "Language-Team: Dutch\n"
 "Language: nl_NL\n"
 
 #: shell.cpp:37
+#, c++-format
 msgid "Failed to execute: {1}"
 msgstr "Mislukt om uit te voeren: {1}"
 

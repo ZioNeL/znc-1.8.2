@@ -6,30 +6,32 @@ msgstr ""
 "X-Crowdin-Project: znc-bouncer\n"
 "X-Crowdin-Project-ID: 289533\n"
 "X-Crowdin-Language: fr\n"
-"X-Crowdin-File: /1.8.x/modules/po/block_motd.pot\n"
-"X-Crowdin-File-ID: 310\n"
+"X-Crowdin-File: /1.10.x/modules/po/block_motd.pot\n"
+"X-Crowdin-File-ID: 608\n"
 "Project-Id-Version: znc-bouncer\n"
 "Language-Team: French\n"
 "Language: fr_FR\n"
 
 #: block_motd.cpp:26
 msgid "[<server>]"
-msgstr ""
+msgstr "[<server>]"
 
 #: block_motd.cpp:27
 msgid ""
 "Override the block with this command. Can optionally specify which server to "
 "query."
 msgstr ""
+"Écrase le bloc avec cette commande. Un serveur peut être optionnellement "
+"spécifié pour la requête."
 
 #: block_motd.cpp:36
 msgid "You are not connected to an IRC Server."
-msgstr ""
+msgstr "Vous n'êtes pas connecté à un serveur IRC."
 
 #: block_motd.cpp:58
 msgid "MOTD blocked by ZNC"
-msgstr ""
+msgstr "MOTD bloqué par ZNC"
 
 #: block_motd.cpp:104
 msgid "Block the MOTD from IRC so it's not sent to your client(s)."
-msgstr ""
+msgstr "Bloque le MOTD du serveur, il ne sera pas envoyé à votre client."

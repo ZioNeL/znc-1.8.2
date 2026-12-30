@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2004-2020 ZNC, see the NOTICE file for details.
+ * Copyright (C) 2004-2025 ZNC, see the NOTICE file for details.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
+#include <QRegularExpression>
+#include <QProcess>
 #include "znctest.h"
+#include "cygwin.h"
 
 #ifndef ZNC_BIN_DIR
 #define ZNC_BIN_DIR ""
@@ -23,13 +26,15 @@
 namespace znc_inttest {
 
 void WriteConfig(QString path) {
+    Process p(ZNC_BIN_DIR "/znc",
+              QStringList() << "--debug" << "--datadir" << path << "--makeconf",
+              [=](QProcess* p) {
+                  auto env = p->processEnvironment();
+                  env.insert("ZNC_LISTEN_UNIX_SOCKET",
+                             path + "/inttest.znc");
+                  p->setProcessEnvironment(env);
+              });
     // clang-format off
-    Process p(ZNC_BIN_DIR "/znc", QStringList() << "--debug"
-                                                << "--datadir" << path
-                                                << "--makeconf");
-    p.ReadUntil("Listen on port");          p.Write("12345");
-    p.ReadUntil("Listen using SSL");        p.Write();
-    p.ReadUntil("IPv6");                    p.Write();
     p.ReadUntil("Username");                p.Write("user");
     p.ReadUntil("password");                p.Write("hunter2", false);
     p.ReadUntil("Confirm");                 p.Write("hunter2", false);
@@ -39,8 +44,8 @@ void WriteConfig(QString path) {
     p.ReadUntil("Real name");               p.Write();
     p.ReadUntil("Bind host");               p.Write();
     p.ReadUntil("Set up a network?");       p.Write();
-    p.ReadUntil("Name [freenode]");         p.Write("test");
-    p.ReadUntil("Server host (host only)"); p.Write("127.0.0.1");
+    p.ReadUntil("Name [libera]");           p.Write("test");
+    p.ReadUntil("Server host (host only)"); p.Write("unix:" + path.toUtf8() + "/inttest.ircd");
     p.ReadUntil("Server uses SSL?");        p.Write();
     p.ReadUntil("6667");                    p.Write();
     p.ReadUntil("password");                p.Write();
@@ -48,11 +53,19 @@ void WriteConfig(QString path) {
     p.ReadUntil("Launch ZNC now?");         p.Write("no");
     p.ShouldFinishItself();
     // clang-format on
+
+    // Default 30s is too slow for the test
+    QFile conf(path + "/configs/znc.conf");
+    ASSERT_TRUE(conf.open(QIODevice::Append | QIODevice::Text));
+    QTextStream out(&conf);
+    out << R"(
+        ServerThrottle = 5
+    )";
 }
 
 void ZNCTest::SetUp() {
     WriteConfig(m_dir.path());
-    ASSERT_TRUE(m_server.listen(QHostAddress::LocalHost, 6667))
+    ASSERT_TRUE(m_server.listen(m_dir.path() + "/inttest.ircd"))
         << m_server.errorString().toStdString();
 }
 
@@ -63,8 +76,13 @@ Socket ZNCTest::ConnectIRCd() {
 
 Socket ZNCTest::ConnectClient() {
     m_clients.emplace_back();
-    QTcpSocket& sock = m_clients.back();
-    sock.connectToHost("127.0.0.1", 12345);
+    QLocalSocket& sock = m_clients.back();
+    sock.setServerName(m_dir.path() + "/inttest.znc");
+#ifdef __CYGWIN__
+    znc_inttest_cygwin::CygwinWorkaroundLocalConnect(sock);
+#else
+    sock.connectToServer();
+#endif
     [&] {
         ASSERT_TRUE(sock.waitForConnected())
             << sock.errorString().toStdString();
@@ -72,11 +90,15 @@ Socket ZNCTest::ConnectClient() {
     return WrapIO(&sock);
 }
 
-Socket ZNCTest::LoginClient() {
+Socket ZNCTest::LoginClient(QString identifier) {
     auto client = ConnectClient();
     client.Write("PASS :hunter2");
     client.Write("NICK nick");
-    client.Write("USER user/test x x :x");
+    if ( identifier.length() == 0 ) {
+        client.Write("USER user/test x x :x");
+    } else {
+        client.Write("USER user@" + identifier.toUtf8() + "/test x x :x");
+    }
     return client;
 }
 
@@ -107,6 +129,12 @@ std::unique_ptr<QNetworkReply> ZNCTest::HandleHttp(QNetworkReply* reply) {
         std::cout << "Got HTTP reply" << std::endl;
         loop.quit();
     });
+#if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
+    QObject::connect(reply, &QNetworkReply::errorOccurred,
+                     [&](QNetworkReply::NetworkError e) {
+                         ADD_FAILURE() << reply->errorString().toStdString();
+                     });
+#else
     QObject::connect(
         reply,
         static_cast<void (QNetworkReply::*)(QNetworkReply::NetworkError)>(
@@ -114,6 +142,7 @@ std::unique_ptr<QNetworkReply> ZNCTest::HandleHttp(QNetworkReply* reply) {
         [&](QNetworkReply::NetworkError e) {
             ADD_FAILURE() << reply->errorString().toStdString();
         });
+#endif
     QTimer::singleShot(30000 /* msec */, &loop, [&]() {
         ADD_FAILURE() << "connection timeout";
         loop.quit();
@@ -148,7 +177,7 @@ void ZNCTest::InstallModule(QString name, QString content) {
         QStringList lines = content.split("\n");
         int maxoffset = -1;
         for (const QString& line : lines) {
-            int nonspace = line.indexOf(QRegExp("\\S"));
+            int nonspace = line.indexOf(QRegularExpression("\\S"));
             if (nonspace == -1) continue;
             if (nonspace < maxoffset || maxoffset == -1) maxoffset = nonspace;
         }
@@ -170,5 +199,31 @@ void ZNCTest::InstallModule(QString name, QString content) {
         out << content;
     }
 }
+
+void ZNCTest::InstallTranslation(QString module, QString language, QString content) {
+    QDir dir(m_dir.path());
+    for (QString d : std::vector<QString>{"modules", "locale", language, "LC_MESSAGES"}) {
+        ASSERT_TRUE(dir.mkpath(d)) << d.toStdString();
+        ASSERT_TRUE(dir.cd(d)) << d.toStdString();
+    }
+    QTemporaryDir srcdir;
+    QFile file(QDir(srcdir.path()).filePath("foo.po"));
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly | QIODevice::Text));
+    QTextStream out(&file);
+    out << content;
+    file.close();
+    {
+        Process p("msgfmt", QStringList() << "-D" << "." << "-o" << "foo.mo" << "foo.po",
+            [&](QProcess* proc) {
+                proc->setWorkingDirectory(srcdir.path());
+                proc->setProcessChannelMode(QProcess::ForwardedChannels);
+            });
+        p.ShouldFinishItself();
+        p.ShouldFinishInSec(300);
+    }
+    QFile result(QDir(srcdir.path()).filePath("foo.mo"));
+    result.rename(dir.filePath("znc-" + module + ".mo"));
+}
+
 
 }  // namespace znc_inttest

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2004-2020 ZNC, see the NOTICE file for details.
+ * Copyright (C) 2004-2025 ZNC, see the NOTICE file for details.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -51,7 +51,7 @@ class CIRCNetworkPingTimer : public CCron {
 
         if (pIRCSock &&
             pIRCSock->GetTimeSinceLastDataTransaction() >= uFrequency) {
-            pIRCSock->PutIRC("PING :ZNC");
+            pIRCSock->PutIRCQuick("PING :ZNC");
         }
 
         const vector<CClient*>& vClients = m_pNetwork->GetClients();
@@ -215,8 +215,7 @@ void CIRCNetwork::Clone(const CIRCNetwork& Network, bool bCloneName) {
     DelServers();
 
     for (CServer* pServer : vServers) {
-        AddServer(pServer->GetName(), pServer->GetPort(), pServer->GetPass(),
-                  pServer->IsSSL());
+        AddServer(*pServer);
     }
 
     m_uServerIdx = 0;
@@ -363,11 +362,13 @@ CString CIRCNetwork::GetNetworkPath() const {
     return sNetworkPath;
 }
 
+namespace {
 template <class T>
 struct TOption {
     const char* name;
     void (CIRCNetwork::*pSetter)(T);
 };
+}
 
 bool CIRCNetwork::ParseConfig(CConfig* pConfig, CString& sError,
                               bool bUpgrade) {
@@ -658,10 +659,6 @@ void CIRCNetwork::ClientConnected(CClient* pClient) {
 
     size_t uIdx, uSize;
 
-    if (m_pIRCSock) {
-        pClient->NotifyServerDependentCaps(m_pIRCSock->GetAcceptedCaps());
-    }
-
     pClient->SetPlaybackActive(true);
 
     if (m_RawBuffer.IsEmpty()) {
@@ -942,6 +939,49 @@ bool CIRCNetwork::DelChan(const CString& sName) {
     return false;
 }
 
+bool CIRCNetwork::MoveChan(const CString& sChan, unsigned int uIndex,
+                           CString& sError) {
+    if (uIndex >= m_vChans.size()) {
+        sError = t_s("Invalid index");
+        return false;
+    }
+
+    auto it = m_vChans.begin();
+    for (; it != m_vChans.end(); ++it)
+        if ((*it)->GetName().Equals(sChan)) break;
+    if (it == m_vChans.end()) {
+        sError = t_f("You are not on {1}")(sChan);
+        return false;
+    }
+
+    const auto pChan = *it;
+    m_vChans.erase(it);
+    m_vChans.insert(m_vChans.begin() + uIndex, pChan);
+    return true;
+}
+
+bool CIRCNetwork::SwapChans(const CString& sChan1, const CString& sChan2,
+                            CString& sError) {
+    auto it1 = m_vChans.begin();
+    for (; it1 != m_vChans.end(); ++it1)
+        if ((*it1)->GetName().Equals(sChan1)) break;
+    if (it1 == m_vChans.end()) {
+        sError = t_f("You are not on {1}")(sChan1);
+        return false;
+    }
+
+    auto it2 = m_vChans.begin();
+    for (; it2 != m_vChans.end(); ++it2)
+        if ((*it2)->GetName().Equals(sChan2)) break;
+    if (it2 == m_vChans.end()) {
+        sError = t_f("You are not on {1}")(sChan2);
+        return false;
+    }
+
+    std::swap(*it1, *it2);
+    return true;
+}
+
 void CIRCNetwork::JoinChans() {
     // Avoid divsion by zero, it's bad!
     if (m_vChans.empty()) return;
@@ -1114,6 +1154,11 @@ bool CIRCNetwork::DelServer(const CString& sName, unsigned short uPort,
         return false;
     }
 
+    CServer Server(sName, uPort, sPass);
+    return DelServer(Server);
+}
+
+bool CIRCNetwork::DelServer(const CServer& Server) {
     unsigned int a = 0;
     bool bSawCurrentServer = false;
     CServer* pCurServer = GetCurrentServer();
@@ -1124,11 +1169,16 @@ bool CIRCNetwork::DelServer(const CString& sName, unsigned short uPort,
 
         if (pServer == pCurServer) bSawCurrentServer = true;
 
-        if (!pServer->GetName().Equals(sName)) continue;
+        // Unix sockets can be removed with "unix:" prefix and without, both
+        // work - that's not part of GetName()
+        if (!pServer->GetName().Equals(Server.GetName())) continue;
 
-        if (uPort != 0 && pServer->GetPort() != uPort) continue;
+        // But it makes no sense to remove TCP server via "unix:hostname.com"
+        if (!pServer->IsUnixSocket() && Server.IsUnixSocket()) continue;
 
-        if (!sPass.empty() && pServer->GetPass() != sPass) continue;
+        if (Server.GetPort() != 6667 && pServer->GetPort() != Server.GetPort()) continue;
+
+        if (!Server.GetPass().empty() && pServer->GetPass() != Server.GetPass()) continue;
 
         m_vServers.erase(it);
 
@@ -1164,21 +1214,23 @@ bool CIRCNetwork::AddServer(const CString& sName) {
         return false;
     }
 
-    bool bSSL = false;
-    CString sLine = sName;
-    sLine.Trim();
+    return AddServer(CServer::Parse(sName));
+}
 
-    CString sHost = sLine.Token(0);
-    CString sPort = sLine.Token(1);
+bool CIRCNetwork::AddServer(CServer Server) {
+    if (Server.GetName().empty()) return false;
+#ifndef HAVE_LIBSSL
+    if (Server.IsSSL()) return false;
+#endif
 
-    if (sPort.TrimPrefix("+")) {
-        bSSL = true;
+    // Check if server is already added
+    for (CServer* pServer : m_vServers) {
+        if (*pServer == Server) return false;
     }
 
-    unsigned short uPort = sPort.ToUShort();
-    CString sPass = sLine.Token(2, true);
-
-    return AddServer(sHost, uPort, sPass, bSSL);
+    m_vServers.push_back(new CServer(std::move(Server)));
+    CheckIRCConnect();
+    return true;
 }
 
 bool CIRCNetwork::AddServer(const CString& sName, unsigned short uPort,
@@ -1193,30 +1245,7 @@ bool CIRCNetwork::AddServer(const CString& sName, unsigned short uPort,
         return false;
     }
 
-    if (!uPort) {
-        uPort = 6667;
-    }
-
-    // Check if server is already added
-    for (CServer* pServer : m_vServers) {
-        if (!sName.Equals(pServer->GetName())) continue;
-
-        if (uPort != pServer->GetPort()) continue;
-
-        if (sPass != pServer->GetPass()) continue;
-
-        if (bSSL != pServer->IsSSL()) continue;
-
-        // Server is already added
-        return false;
-    }
-
-    CServer* pServer = new CServer(sName, uPort, sPass, bSSL);
-    m_vServers.push_back(pServer);
-
-    CheckIRCConnect();
-
-    return true;
+    return AddServer(CServer(sName, uPort, sPass, bSSL));
 }
 
 CServer* CIRCNetwork::GetNextServer(bool bAdvance) {
@@ -1333,9 +1362,16 @@ bool CIRCNetwork::Connect() {
     }
 
     CString sSockName = "IRC::" + m_pUser->GetUsername() + "::" + m_sName;
-    CZNC::Get().GetManager().Connect(pServer->GetName(), pServer->GetPort(),
-                                     sSockName, 120, bSSL, GetBindHost(),
-                                     pIRCSock);
+
+    if (pServer->IsUnixSocket()) {
+        pIRCSock->SetSSL(bSSL);
+        CZNC::Get().GetManager().ConnectUnix(sSockName, pServer->GetName(),
+                                             pIRCSock);
+    } else {
+        CZNC::Get().GetManager().Connect(pServer->GetName(), pServer->GetPort(),
+                                         sSockName, 120, bSSL, GetBindHost(),
+                                         pIRCSock);
+    }
 
     return true;
 }
@@ -1348,10 +1384,6 @@ bool CIRCNetwork::IsIRCConnected() const {
 void CIRCNetwork::SetIRCSocket(CIRCSock* pIRCSock) { m_pIRCSock = pIRCSock; }
 
 void CIRCNetwork::IRCConnected() {
-    const SCString& ssCaps = m_pIRCSock->GetAcceptedCaps();
-    for (CClient* pClient : m_vClients) {
-        pClient->NotifyServerDependentCaps(ssCaps);
-    }
     if (m_uJoinDelay > 0) {
         m_pJoinTimer->Delay(m_uJoinDelay);
     } else {
@@ -1360,9 +1392,6 @@ void CIRCNetwork::IRCConnected() {
 }
 
 void CIRCNetwork::IRCDisconnected() {
-    for (CClient* pClient : m_vClients) {
-        pClient->ClearServerDependentCaps();
-    }
     m_pIRCSock = nullptr;
 
     SetIRCServer("");
@@ -1370,6 +1399,17 @@ void CIRCNetwork::IRCDisconnected() {
 
     // Get the reconnect going
     CheckIRCConnect();
+}
+
+void CIRCNetwork::NotifyClientsAboutServerDependentCap(const CString& sCap, bool bValue) {
+    CString sValue = GetIRCSock() ? GetIRCSock()->GetCapLsValue(sCap) : "";
+    for (CClient* pClient : m_vClients) {
+        pClient->NotifyServerDependentCap(sCap, bValue, sValue);
+    }
+}
+
+bool CIRCNetwork::IsServerCapAccepted(const CString& sCap) const {
+    return m_pIRCSock && m_pIRCSock->IsCapAccepted(sCap);
 }
 
 void CIRCNetwork::SetIRCConnectEnabled(bool b) {

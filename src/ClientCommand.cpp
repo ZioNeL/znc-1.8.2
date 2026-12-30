@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2004-2020 ZNC, see the NOTICE file for details.
+ * Copyright (C) 2004-2025 ZNC, see the NOTICE file for details.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -453,6 +453,46 @@ void CClient::UserCommand(CString& sLine) {
             PutStatus(t_p("Disabled {1} channel", "Disabled {1} channels",
                           uDisabled)(uDisabled));
         }
+    } else if (sCommand.Equals("MOVECHAN")) {
+        if (!m_pNetwork) {
+            PutStatus(t_s(
+                "You must be connected with a network to use this command"));
+            return;
+        }
+
+        const auto sChan = sLine.Token(1);
+        const auto sTarget = sLine.Token(2);
+        if (sChan.empty() || sTarget.empty()) {
+            PutStatus(t_s("Usage: MoveChan <#chan> <index>"));
+            return;
+        }
+
+        unsigned int uIndex = sTarget.ToUInt();
+
+        CString sError;
+        if (m_pNetwork->MoveChan(sChan, uIndex - 1, sError))
+            PutStatus(t_f("Moved channel {1} to index {2}")(sChan, uIndex));
+        else
+            PutStatus(sError);
+    } else if (sCommand.Equals("SWAPCHANS")) {
+        if (!m_pNetwork) {
+            PutStatus(t_s(
+                "You must be connected with a network to use this command"));
+            return;
+        }
+
+        const auto sChan1 = sLine.Token(1);
+        const auto sChan2 = sLine.Token(2);
+        if (sChan1.empty() || sChan2.empty()) {
+            PutStatus(t_s("Usage: SwapChans <#chan1> <#chan2>"));
+            return;
+        }
+
+        CString sError;
+        if (m_pNetwork->SwapChans(sChan1, sChan2, sError))
+            PutStatus(t_f("Swapped channels {1} and {2}")(sChan1, sChan2));
+        else
+            PutStatus(sError);
     } else if (sCommand.Equals("LISTCHANS")) {
         if (!m_pNetwork) {
             PutStatus(t_s(
@@ -496,6 +536,7 @@ void CClient::UserCommand(CString& sLine) {
         }
 
         CTable Table;
+        Table.AddColumn(t_s("Index", "listchans"));
         Table.AddColumn(t_s("Name", "listchans"));
         Table.AddColumn(t_s("Status", "listchans"));
         Table.AddColumn(t_s("In config", "listchans"));
@@ -508,10 +549,12 @@ void CClient::UserCommand(CString& sLine) {
             Table.AddColumn(CString(cPerm));
         }
 
-        unsigned int uNumDetached = 0, uNumDisabled = 0, uNumJoined = 0;
+        unsigned int uNumDetached = 0, uNumDisabled = 0, uNumJoined = 0,
+                     uChanIndex = 1;
 
         for (const CChan* pChan : vChans) {
             Table.AddRow();
+            Table.SetCell(t_s("Index", "listchans"), CString(uChanIndex));
             Table.SetCell(t_s("Name", "listchans"),
                           pChan->GetPermStr() + pChan->GetName());
             Table.SetCell(
@@ -545,18 +588,20 @@ void CClient::UserCommand(CString& sLine) {
             if (pChan->IsDetached()) uNumDetached++;
             if (pChan->IsOn()) uNumJoined++;
             if (pChan->IsDisabled()) uNumDisabled++;
+
+            uChanIndex++;
         }
 
         PutStatus(Table);
         PutStatus(t_f("Total: {1}, Joined: {2}, Detached: {3}, Disabled: {4}")(
             vChans.size(), uNumJoined, uNumDetached, uNumDisabled));
     } else if (sCommand.Equals("ADDNETWORK")) {
+        if (!m_pUser->IsAdmin() && m_pUser->DenySetNetwork()) {
+            PutStatus(t_s("Access denied!"));
+            return;
+        }
 
-	if (!m_pUser->IsAdmin()) {
-		PutStatus(t_s("ZNC users are not permitted to add networks on their own."));
-		return;
-	}
-    if (!m_pUser->IsAdmin() && !m_pUser->HasSpaceForNewNetwork()) {
+        if (!m_pUser->IsAdmin() && !m_pUser->HasSpaceForNewNetwork()) {
             PutStatus(t_s(
                 "Network number limit reached. Ask an admin to increase the "
                 "limit for you, or delete unneeded networks using /znc "
@@ -587,11 +632,13 @@ void CClient::UserCommand(CString& sLine) {
             PutStatus(sNetworkAddError);
         }
     } else if (sCommand.Equals("DELNETWORK")) {
+        if (!m_pUser->IsAdmin() && m_pUser->DenySetNetwork()) {
+            PutStatus(t_s("Access denied!"));
+            return;
+        }
+
         CString sNetwork = sLine.Token(1);
-	if (!m_pUser->IsAdmin()) {
-			PutStatus(t_s("ZNC users are not permitted to remove networks on their own."));
-			return;
-		}
+
         if (sNetwork.empty()) {
             PutStatus(t_s("Usage: DelNetwork <name>"));
             return;
@@ -765,24 +812,35 @@ void CClient::UserCommand(CString& sLine) {
             PutStatus(t_f("You don't have a network named {1}")(sNetwork));
         }
     } else if (sCommand.Equals("ADDSERVER")) {
-        CString sServer = sLine.Token(1);
+        if (!m_pUser->IsAdmin() && m_pUser->DenySetNetwork()) {
+            PutStatus(t_s("Access denied!"));
+            return;
+        }
+
+        CString sServer = sLine.Token(1, true);
 
         if (!m_pNetwork) {
             PutStatus(t_s(
                 "You must be connected with a network to use this command"));
             return;
         }
-	if (!m_pUser->IsAdmin()) {
-			PutStatus(t_s("ZNC users are not permitted to add servers on their own."));
-			return;
-		}
 
         if (sServer.empty()) {
             PutStatus(t_s("Usage: AddServer <host> [[+]port] [pass]"));
+            if (m_pUser->IsAdmin()) {
+                PutStatus(t_s("Or: AddServer unix:[ssl:]/path/to/socket"));
+            }
+            PutStatus(t_s("+ means SSL"));
             return;
         }
 
-        if (m_pNetwork->AddServer(sLine.Token(1, true))) {
+        CServer Server = CServer::Parse(sServer);
+        if (Server.IsUnixSocket() && !m_pUser->IsAdmin()) {
+            PutStatus(t_s("Access denied!"));
+            return;
+        }
+
+        if (m_pNetwork->AddServer(std::move(Server))) {
             PutStatus(t_s("Server added"));
         } else {
             PutStatus(
@@ -790,17 +848,20 @@ void CClient::UserCommand(CString& sLine) {
                     "added or openssl is disabled?"));
         }
     } else if (sCommand.Equals("REMSERVER") || sCommand.Equals("DELSERVER")) {
+        if (!m_pUser->IsAdmin() && m_pUser->DenySetNetwork()) {
+            PutStatus(t_s("Access denied!"));
+            return;
+        }
+
         if (!m_pNetwork) {
             PutStatus(t_s(
                 "You must be connected with a network to use this command"));
             return;
         }
 
-        CString sServer = sLine.Token(1);
-        unsigned short uPort = sLine.Token(2).ToUShort();
-        CString sPass = sLine.Token(3);
+        CServer Server = CServer::Parse(sLine.Token(1, true));
 
-        if (sServer.empty()) {
+        if (Server.GetName().empty()) {
             PutStatus(t_s("Usage: DelServer <host> [port] [pass]"));
             return;
         }
@@ -810,7 +871,9 @@ void CClient::UserCommand(CString& sLine) {
             return;
         }
 
-        if (m_pNetwork->DelServer(sServer, uPort, sPass)) {
+        // Unix sockets can be removed with "unix:" prefix and without, both
+        // work.
+        if (m_pNetwork->DelServer(Server)) {
             PutStatus(t_s("Server removed"));
         } else {
             PutStatus(t_s("No such server"));
@@ -835,9 +898,12 @@ void CClient::UserCommand(CString& sLine) {
                 Table.AddRow();
                 Table.SetCell(
                     t_s("Host", "listservers"),
-                    pServer->GetName() + (pServer == pCurServ ? "*" : ""));
-                Table.SetCell(t_s("Port", "listservers"),
-                              CString(pServer->GetPort()));
+                    (pServer->IsUnixSocket() ? pServer->GetString(false)
+                                             : pServer->GetName()) +
+                        (pServer == pCurServ ? "*" : ""));
+                if (!pServer->IsUnixSocket())
+                    Table.SetCell(t_s("Port", "listservers"),
+                                  CString(pServer->GetPort()));
                 Table.SetCell(
                     t_s("SSL", "listservers"),
                     (pServer->IsSSL()) ? t_s("SSL", "listservers|cell") : "");
@@ -1567,120 +1633,193 @@ void CClient::UserCommand(CString& sLine) {
     }
 }
 
+namespace {
+struct PortCommandUsage {};
+}
+
 void CClient::UserPortCommand(CString& sLine) {
     const CString sCommand = sLine.Token(0);
 
     if (sCommand.Equals("LISTPORTS")) {
-        CTable Table;
-        Table.AddColumn(t_s("Port", "listports"));
-        Table.AddColumn(t_s("BindHost", "listports"));
-        Table.AddColumn(t_s("SSL", "listports"));
-        Table.AddColumn(t_s("Protocol", "listports"));
-        Table.AddColumn(t_s("IRC", "listports"));
-        Table.AddColumn(t_s("Web", "listports"));
+        CTable TableT;
+        TableT.AddColumn(t_s("Port", "listports"));
+        TableT.AddColumn(t_s("BindHost", "listports"));
+        TableT.AddColumn(t_s("Protocol", "listports"));
+        TableT.AddColumn(t_s("SSL", "listports"));
+        TableT.AddColumn(t_s("IRC", "listports"));
+        TableT.AddColumn(t_s("Web", "listports"));
+
+        CTable TableU;
+        TableU.AddColumn(t_s("Path", "listports"));
+        TableU.AddColumn(t_s("Mode", "listports"));
+        TableU.AddColumn(t_s("Group", "listports"));
+        TableU.AddColumn(t_s("SSL", "listports"));
+        TableU.AddColumn(t_s("IRC", "listports"));
+        TableU.AddColumn(t_s("Web", "listports"));
 
         const vector<CListener*>& vpListeners = CZNC::Get().GetListeners();
 
         for (const CListener* pListener : vpListeners) {
-            Table.AddRow();
-            Table.SetCell(t_s("Port", "listports"),
-                          CString(pListener->GetPort()));
-            Table.SetCell(
-                t_s("BindHost", "listports"),
-                (pListener->GetBindHost().empty() ? CString("*")
-                                                  : pListener->GetBindHost()));
-            Table.SetCell(t_s("SSL", "listports"),
-                          pListener->IsSSL() ? t_s("yes", "listports|ssl")
-                                             : t_s("no", "listports|ssl"));
+            CTable* pTable;
+            if (const CTCPListener* pTCPListener =
+                    dynamic_cast<const CTCPListener*>(pListener)) {
+                TableT.AddRow();
+                pTable = &TableT;
+                TableT.SetCell(t_s("Port", "listports"),
+                               CString(pTCPListener->GetPort()));
+                TableT.SetCell(t_s("BindHost", "listports"),
+                               (pTCPListener->GetBindHost().empty()
+                                    ? CString("*")
+                                    : pTCPListener->GetBindHost()));
 
-            EAddrType eAddr = pListener->GetAddrType();
-            Table.SetCell(t_s("Protocol", "listports"),
-                          eAddr == ADDR_ALL ? t_s("IPv4 and IPv6", "listports")
-                                            : (eAddr == ADDR_IPV4ONLY
-                                                   ? t_s("IPv4", "listports")
-                                                   : t_s("IPv6", "listports")));
+                EAddrType eAddr = pTCPListener->GetAddrType();
+                TableT.SetCell(
+                    t_s("Protocol", "listports"),
+                    eAddr == ADDR_ALL
+                        ? t_s("IPv4 and IPv6", "listports")
+                        : (eAddr == ADDR_IPV4ONLY ? t_s("IPv4", "listports")
+                                                  : t_s("IPv6", "listports")));
+            } else if (const CUnixListener* pUnixListener =
+                           dynamic_cast<const CUnixListener*>(pListener)) {
+                TableU.AddRow();
+                pTable = &TableU;
+                TableU.SetCell(t_s("Path", "listports"),
+                               pUnixListener->GetPath());
+                TableU.SetCell(t_s("Mode", "listports"),
+                               pUnixListener->GetMode());
+                TableU.SetCell(t_s("Group", "listports"),
+                               pUnixListener->GetGroup());
+            } else {
+                continue;
+            }
+            pTable->SetCell(t_s("SSL", "listports"),
+                            pListener->IsSSL() ? t_s("yes", "listports|ssl")
+                                               : t_s("no", "listports|ssl"));
 
             CListener::EAcceptType eAccept = pListener->GetAcceptType();
-            Table.SetCell(t_s("IRC", "listports"),
-                          eAccept == CListener::ACCEPT_ALL ||
-                                  eAccept == CListener::ACCEPT_IRC
-                              ? t_s("yes", "listports|irc")
-                              : t_s("no", "listports|irc"));
-            Table.SetCell(t_s("Web", "listports"),
-                          eAccept == CListener::ACCEPT_ALL ||
-                                  eAccept == CListener::ACCEPT_HTTP
-                              ? t_f("yes, on {1}", "listports|irc")(
-                                    pListener->GetURIPrefix() + "/")
-                              : t_s("no", "listports|web"));
+            pTable->SetCell(t_s("IRC", "listports"),
+                            eAccept == CListener::ACCEPT_ALL ||
+                                    eAccept == CListener::ACCEPT_IRC
+                                ? t_s("yes", "listports|irc")
+                                : t_s("no", "listports|irc"));
+            pTable->SetCell(t_s("Web", "listports"),
+                            eAccept == CListener::ACCEPT_ALL ||
+                                    eAccept == CListener::ACCEPT_HTTP
+                                ? t_f("yes, on {1}", "listports|irc")(
+                                      pListener->GetURIPrefix() + "/")
+                                : t_s("no", "listports|web"));
         }
 
-        PutStatus(Table);
+        PutStatus(TableT);
+        PutStatus(TableU);
 
         return;
     }
 
+    auto ParseEAddr = [](const CString& sAddr) {
+        if (sAddr.Equals("IPV4")) {
+            return ADDR_IPV4ONLY;
+        } else if (sAddr.Equals("IPV6")) {
+            return ADDR_IPV6ONLY;
+        } else if (sAddr.Equals("ALL")) {
+            return ADDR_ALL;
+        } else {
+            throw PortCommandUsage{};
+        }
+    };
+
+    auto ParseEAccept = [](const CString& sAccept) {
+        if (sAccept.Equals("WEB")) {
+            return CListener::ACCEPT_HTTP;
+        } else if (sAccept.Equals("IRC")) {
+            return CListener::ACCEPT_IRC;
+        } else if (sAccept.Equals("ALL")) {
+            return CListener::ACCEPT_ALL;
+        } else {
+            throw PortCommandUsage{};
+        }
+    };
+
     CString sPort = sLine.Token(1);
-    CString sAddr = sLine.Token(2);
-    EAddrType eAddr = ADDR_ALL;
-
-    if (sAddr.Equals("IPV4")) {
-        eAddr = ADDR_IPV4ONLY;
-    } else if (sAddr.Equals("IPV6")) {
-        eAddr = ADDR_IPV6ONLY;
-    } else if (sAddr.Equals("ALL")) {
-        eAddr = ADDR_ALL;
-    } else {
-        sAddr.clear();
-    }
-
     unsigned short uPort = sPort.ToUShort();
 
     if (sCommand.Equals("ADDPORT")) {
-        CListener::EAcceptType eAccept = CListener::ACCEPT_ALL;
-        CString sAccept = sLine.Token(3);
+        try {
+            if (sPort.empty()) {
+                throw PortCommandUsage{};
+            }
 
-        if (sAccept.Equals("WEB")) {
-            eAccept = CListener::ACCEPT_HTTP;
-        } else if (sAccept.Equals("IRC")) {
-            eAccept = CListener::ACCEPT_IRC;
-        } else if (sAccept.Equals("ALL")) {
-            eAccept = CListener::ACCEPT_ALL;
-        } else {
-            sAccept.clear();
-        }
+            std::unique_ptr<CListener> pListener;
+            if (sPort.TrimPrefix("unix:")) {
+                bool bSSL = false;
+                CString sMode;
+                CString sGroup;
+                if (auto colon = sPort.find_first_of(':'); colon != std::string::npos) {
+                    VCString vsOpts;
+                    CString(sPort.substr(0, colon)).Split(",", vsOpts, false);
+                    for (CString& sOpt : vsOpts) {
+                        if (sOpt == "ssl") {
+                            bSSL = true;
+                        } else if (sOpt.TrimPrefix("mode=")) {
+                            sMode = sOpt;
+                        } else if (sOpt.TrimPrefix("group=")) {
+                            sGroup = sOpt;
+                        } else {
+                            throw PortCommandUsage{};
+                        }
+                    }
+                    sPort = sPort.substr(colon + 1);
+                }
+                const CString& sPath = sPort;
+                CListener::EAcceptType eAccept = ParseEAccept(sLine.Token(2));
+                CString sURIPrefix = sLine.Token(3);
 
-        if (sPort.empty() || sAddr.empty() || sAccept.empty()) {
-            PutStatus(
-                t_s("Usage: AddPort <[+]port> <ipv4|ipv6|all> <web|irc|all> "
-                    "[bindhost [uriprefix]]"));
-        } else {
-            bool bSSL = (sPort.StartsWith("+"));
-            const CString sBindHost = sLine.Token(4);
-            const CString sURIPrefix = sLine.Token(5);
+                pListener.reset(new CUnixListener(sPath, sURIPrefix, bSSL, eAccept, sGroup, sMode));
+            } else {
+                bool bSSL = sPort.StartsWith("+");
+                EAddrType eAddr = ParseEAddr(sLine.Token(2));
+                CListener::EAcceptType eAccept = ParseEAccept(sLine.Token(3));
+                const CString sBindHost = sLine.Token(4);
+                const CString sURIPrefix = sLine.Token(5);
 
-            CListener* pListener = new CListener(uPort, sBindHost, sURIPrefix,
-                                                 bSSL, eAddr, eAccept);
+                pListener.reset(new CTCPListener(uPort, sBindHost, sURIPrefix,
+                                                 bSSL, eAddr, eAccept));
+            }
 
             if (!pListener->Listen()) {
                 auto e = errno;
-                delete pListener;
                 PutStatus(t_f("Unable to bind: {1}")(CString(strerror(e))));
             } else {
-                if (CZNC::Get().AddListener(pListener)) {
+                if (CZNC::Get().AddListener(pListener.release())) {
                     PutStatus(t_s("Port added"));
                 } else {
                     PutStatus(t_s("Couldn't add port"));
                 }
             }
+        } catch (PortCommandUsage) {
+            PutStatus(
+                t_s("Usage: AddPort <[+]port> <ipv4|ipv6|all> <web|irc|all> "
+                    "[bindhost [uriprefix]]"));
+            PutStatus(t_s("+ means SSL"));
+            PutStatus(
+                t_s("Or: AddPort unix:[ssl,mode=NNN,group=foo]:/path/to/socket <web|irc|all> "
+                    "[uriprefix]"));
         }
     } else if (sCommand.Equals("DELPORT")) {
-        if (sPort.empty() || sAddr.empty()) {
-            PutStatus(t_s("Usage: DelPort <port> <ipv4|ipv6|all> [bindhost]"));
-        } else {
-            const CString sBindHost = sLine.Token(3);
-
-            CListener* pListener =
-                CZNC::Get().FindListener(uPort, sBindHost, eAddr);
+        try {
+            if (sPort.empty()) {
+                throw PortCommandUsage{};
+            }
+            CListener* pListener;
+            if (sPort.TrimPrefix("unix:")) {
+                sPort.TrimPrefix("ssl:");
+                pListener = CZNC::Get().FindUnixListener(sPort);
+            } else {
+                CString sAddr = sLine.Token(2);
+                CString sBindHost = sLine.Token(3);
+                pListener = CZNC::Get().FindListener(
+                    uPort, sBindHost, ParseEAddr(sAddr));
+            }
 
             if (pListener) {
                 CZNC::Get().DelListener(pListener);
@@ -1688,6 +1827,9 @@ void CClient::UserPortCommand(CString& sLine) {
             } else {
                 PutStatus(t_s("Unable to find a matching port"));
             }
+        } catch (PortCommandUsage) {
+            PutStatus(t_s("Usage: DelPort <port> <ipv4|ipv6|all> [bindhost]"));
+            PutStatus(t_s("Or: DelPort unix:/path/to/socket"));
         }
     }
 }
@@ -1793,6 +1935,11 @@ void CClient::HelpUser(const CString& sFilter) {
                    t_s("Enable channels", "helpcmd|EnableChan|desc"));
     AddCommandHelp("DisableChan", t_s("<#chans>", "helpcmd|DisableChan|args"),
                    t_s("Disable channels", "helpcmd|DisableChan|desc"));
+    AddCommandHelp("MoveChan", t_s("<#chan> <index>", "helpcmd|MoveChan|args"),
+                   t_s("Move channel in sort order", "helpcmd|MoveChan|desc"));
+    AddCommandHelp(
+        "SwapChans", t_s("<#chan1> <#chan2>", "helpcmd|SwapChans|args"),
+        t_s("Swap channels in sort order", "helpcmd|SwapChans|desc"));
     AddCommandHelp("Attach", t_s("<#chans>", "helpcmd|Attach|args"),
                    t_s("Attach to channels", "helpcmd|Attach|desc"));
     AddCommandHelp("Detach", t_s("<#chans>", "helpcmd|Detach|args"),

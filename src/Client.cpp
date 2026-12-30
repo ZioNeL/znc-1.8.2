@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2004-2020 ZNC, see the NOTICE file for details.
+ * Copyright (C) 2004-2025 ZNC, see the NOTICE file for details.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,8 +21,8 @@
 #include <znc/IRCNetwork.h>
 #include <znc/Query.h>
 
-using std::set;
 using std::map;
+using std::set;
 using std::vector;
 
 #define CALLMOD(MOD, CLIENT, USER, NETWORK, FUNC)                             \
@@ -30,10 +30,9 @@ using std::vector;
         CModule* pModule = nullptr;                                           \
         if (NETWORK && (pModule = (NETWORK)->GetModules().FindModule(MOD))) { \
             try {                                                             \
-                CClient* pOldClient = pModule->GetClient();                   \
-                pModule->SetClient(CLIENT);                                   \
+                CModCallProtector Inside(*pModule);                           \
+                CTemporaryModClient TempClient(*pModule, CLIENT);             \
                 pModule->FUNC;                                                \
-                pModule->SetClient(pOldClient);                               \
             } catch (const CModule::EModException& e) {                       \
                 if (e == CModule::UNLOAD) {                                   \
                     (NETWORK)->GetModules().UnloadModule(MOD);                \
@@ -41,13 +40,10 @@ using std::vector;
             }                                                                 \
         } else if ((pModule = (USER)->GetModules().FindModule(MOD))) {        \
             try {                                                             \
-                CClient* pOldClient = pModule->GetClient();                   \
-                CIRCNetwork* pOldNetwork = pModule->GetNetwork();             \
-                pModule->SetClient(CLIENT);                                   \
-                pModule->SetNetwork(NETWORK);                                 \
+                CModCallProtector Inside(*pModule);                           \
+                CTemporaryModClient TempClient(*pModule, CLIENT);             \
+                CTemporaryModNetwork TempNetwork(*pModule, NETWORK);          \
                 pModule->FUNC;                                                \
-                pModule->SetClient(pOldClient);                               \
-                pModule->SetNetwork(pOldNetwork);                             \
             } catch (const CModule::EModException& e) {                       \
                 if (e == CModule::UNLOAD) {                                   \
                     (USER)->GetModules().UnloadModule(MOD);                   \
@@ -55,16 +51,11 @@ using std::vector;
             }                                                                 \
         } else if ((pModule = CZNC::Get().GetModules().FindModule(MOD))) {    \
             try {                                                             \
-                CClient* pOldClient = pModule->GetClient();                   \
-                CIRCNetwork* pOldNetwork = pModule->GetNetwork();             \
-                CUser* pOldUser = pModule->GetUser();                         \
-                pModule->SetClient(CLIENT);                                   \
-                pModule->SetNetwork(NETWORK);                                 \
-                pModule->SetUser(USER);                                       \
+                CModCallProtector Inside(*pModule);                           \
+                CTemporaryModClient TempClient(*pModule, CLIENT);             \
+                CTemporaryModNetwork TempNetwork(*pModule, NETWORK);          \
+                CTemporaryModUser TempUser(*pModule, USER);                   \
                 pModule->FUNC;                                                \
-                pModule->SetClient(pOldClient);                               \
-                pModule->SetNetwork(pOldNetwork);                             \
-                pModule->SetUser(pOldUser);                                   \
             } catch (const CModule::EModException& e) {                       \
                 if (e == CModule::UNLOAD) {                                   \
                     CZNC::Get().GetModules().UnloadModule(MOD);               \
@@ -74,6 +65,48 @@ using std::vector;
             PutStatus(t_f("No such module {1}")(MOD));                        \
         }                                                                     \
     }
+
+CClient::CClient()
+    : CIRCSocket(),
+      m_bGotPass(false),
+      m_bGotNick(false),
+      m_bGotUser(false),
+      m_uCapVersion(0),
+      m_bInCap(false),
+      m_bCapNotify(false),
+      m_bAwayNotify(false),
+      m_bAccountNotify(false),
+      m_bInviteNotify(false),
+      m_bExtendedJoin(false),
+      m_bNamesx(false),
+      m_bUHNames(false),
+      m_bChgHost(false),
+      m_bAway(false),
+      m_bServerTime(false),
+      m_bBatch(false),
+      m_bEchoMessage(false),
+      m_bSelfMessage(false),
+      m_bMessageTagCap(false),
+      m_bSASLCap(false),
+      m_bPlaybackActive(false),
+      m_pUser(nullptr),
+      m_pNetwork(nullptr),
+      m_sNick("unknown-nick"),
+      m_sPass(""),
+      m_sUser(""),
+      m_sNetwork(""),
+      m_sIdentifier(""),
+      m_sSASLBuffer(""),
+      m_sSASLMechanism(""),
+      m_sSASLUser(""),
+      m_spAuth(),
+      m_ssAcceptedCaps(),
+      m_ssSupportedTags() {
+    EnableReadLine();
+    // RFC says a line can have 512 chars max, but we are
+    // a little more gentle ;)
+    SetMaxBufferThreshold(1024);
+}
 
 CClient::~CClient() {
     if (m_spAuth) {
@@ -160,7 +193,7 @@ void CClient::ReadLine(const CString& sData) {
             }
 
             m_bGotUser = true;
-            if (m_bGotPass) {
+            if (m_bGotPass || !m_sSASLUser.empty()) {
                 AuthUser();
             } else if (!m_bInCap) {
                 SendRequiredPasswordNotice();
@@ -176,6 +209,12 @@ void CClient::ReadLine(const CString& sData) {
 
         // Don't let the client talk to the server directly about CAP,
         // we don't want anything enabled that ZNC does not support.
+        return;
+    }
+
+    if (Message.GetType() == CMessage::Type::Authenticate) {
+        OnAuthenticateMessage(Message);
+
         return;
     }
 
@@ -212,6 +251,9 @@ void CClient::ReadLine(const CString& sData) {
         case CMessage::Type::Quit:
             bReturn = OnQuitMessage(Message);
             break;
+        case CMessage::Type::TagMsg:
+            bReturn = OnTagMessage(Message);
+            break;
         case CMessage::Type::Text:
             bReturn = OnTextMessage(Message);
             break;
@@ -225,7 +267,7 @@ void CClient::ReadLine(const CString& sData) {
 
     if (bReturn) return;
 
-    PutIRC(Message.ToString(CMessage::ExcludePrefix | CMessage::ExcludeTags));
+    PutIRCStripping(Message);
 }
 
 void CClient::SetNick(const CString& s) { m_sNick = s; }
@@ -236,7 +278,7 @@ void CClient::SetNetwork(CIRCNetwork* pNetwork, bool bDisconnect,
         m_pNetwork->ClientDisconnected(this);
 
         if (bDisconnect) {
-            ClearServerDependentCaps();
+            NETWORKMODULECALL(OnClientDetached(), m_pUser, m_pNetwork, this, NOTHING);
             // Tell the client they are no longer in these channels.
             const vector<CChan*>& vChans = m_pNetwork->GetChans();
             for (const CChan* pChan : vChans) {
@@ -258,6 +300,7 @@ void CClient::SetNetwork(CIRCNetwork* pNetwork, bool bDisconnect,
         } else if (m_pUser) {
             m_pUser->UserConnected(this);
         }
+        NETWORKMODULECALL(OnClientAttached(), m_pUser, m_pNetwork, this, NOTHING);
     }
 }
 
@@ -314,10 +357,40 @@ bool CClient::SendMotd() {
 }
 
 void CClient::AuthUser() {
-    if (!m_bGotNick || !m_bGotUser || !m_bGotPass || m_bInCap || IsAttached())
+    if (!m_bGotNick || !m_bGotUser || m_bInCap ||
+        (m_sSASLUser.empty() && !m_bGotPass) || IsAttached())
         return;
 
-    m_spAuth = std::make_shared<CClientAuth>(this, m_sUser, m_sPass);
+    if (m_sSASLUser.empty()) {
+        m_spAuth = std::make_shared<CClientAuth>(this, m_sUser, m_sPass);
+        CZNC::Get().AuthUser(m_spAuth);
+    } else {
+        // Already logged in, but the user could have been deleted meanwhile.
+        CUser* pUser = CZNC::Get().FindUser(m_sSASLUser);
+        if (pUser) {
+            AcceptLogin(*pUser);
+        } else {
+            RefuseLogin("SASL login was valid, but user no longer exists");
+        }
+    }
+}
+
+/** Username+password auth, which reports success/failure to client via SASL. */ 
+class CClientSASLAuth : public CClientAuth {
+  public:
+    using CClientAuth::CClientAuth;
+    void AcceptedLogin(CUser& User) override;
+    void RefusedLogin(const CString& sReason) override;
+};
+
+void CClient::StartSASLPasswordCheck(const CString& sUser,
+                                     const CString& sPassword, const CString& sAuthorizationId) {
+    ParseUser(sAuthorizationId);
+    if (sUser != m_sUser && sUser != sAuthorizationId) {
+        RefuseSASLLogin("No support for custom AuthzId");
+    }
+
+    m_spAuth = std::make_shared<CClientSASLAuth>(this, m_sUser, sPassword);
 
     CZNC::Get().AuthUser(m_spAuth);
 }
@@ -325,6 +398,12 @@ void CClient::AuthUser() {
 CClientAuth::CClientAuth(CClient* pClient, const CString& sUsername,
                          const CString& sPassword)
     : CAuthBase(sUsername, sPassword, pClient), m_pClient(pClient) {}
+
+void CClientSASLAuth::RefusedLogin(const CString& sReason) {
+    if (m_pClient) {
+        m_pClient->RefuseSASLLogin(sReason);
+    }
+}
 
 void CClientAuth::RefusedLogin(const CString& sReason) {
     if (m_pClient) {
@@ -342,8 +421,8 @@ void CAuthBase::Invalidate() { m_pSock = nullptr; }
 void CAuthBase::AcceptLogin(CUser& User) {
     if (m_pSock) {
         AcceptedLogin(User);
-        Invalidate();
     }
+    Invalidate();
 }
 
 void CAuthBase::RefuseLogin(const CString& sReason) {
@@ -371,6 +450,12 @@ void CClient::RefuseLogin(const CString& sReason) {
     Close(Csock::CLT_AFTERWRITE);
 }
 
+void CClientSASLAuth::AcceptedLogin(CUser& User) {
+    if (m_pClient) {
+        m_pClient->AcceptSASLLogin(User);
+    }
+}
+
 void CClientAuth::AcceptedLogin(CUser& User) {
     if (m_pClient) {
         m_pClient->AcceptLogin(User);
@@ -380,6 +465,9 @@ void CClientAuth::AcceptedLogin(CUser& User) {
 void CClient::AcceptLogin(CUser& User) {
     m_sPass = "";
     m_pUser = &User;
+    m_sSASLMechanism = "";
+    m_sSASLBuffer = "";
+    m_sSASLUser = "";
 
     // Set our proper timeout and set back our proper timeout mode
     // (constructor set a different timeout and mode)
@@ -417,7 +505,8 @@ void CClient::AcceptLogin(CUser& User) {
         }
     } else {
         PutStatusNotice(
-           t_s("You have no networks configured. Please contact a ZNC administrator for assistance. "));
+            t_s("You have no networks configured. Please contact a ZNC "
+                "administrator for assistance."));
     }
 
     SetNetwork(m_pNetwork, false);
@@ -467,6 +556,16 @@ void CClient::PutIRC(const CString& sLine) {
     }
 }
 
+void CClient::PutIRCStripping(CMessage Message) {
+    if (CIRCSock* pSock = GetIRCSock()) {
+        Message.SetNick(CNick{});
+        if (!pSock->HasMessageTagCap()) {
+            Message.SetTags({});
+        }
+        pSock->PutIRC(Message);
+    }
+}
+
 CString CClient::GetFullName() const {
     if (!m_pUser) return GetRemoteIP();
     CString sFullName = m_pUser->GetUsername();
@@ -480,11 +579,25 @@ void CClient::PutClient(const CString& sLine) {
 }
 
 bool CClient::PutClient(const CMessage& Message) {
-    if (!m_bAwayNotify && Message.GetType() == CMessage::Type::Away) {
-        return false;
-    } else if (!m_bAccountNotify &&
-               Message.GetType() == CMessage::Type::Account) {
-        return false;
+    switch (Message.GetType()) {
+        case CMessage::Type::Away:
+            if (!m_bAwayNotify) return false;
+            break;
+        case CMessage::Type::Account:
+            if (!m_bAccountNotify) return false;
+            break;
+        case CMessage::Type::TagMsg:
+            if (!m_bMessageTagCap) return false;
+            break;
+        case CMessage::Type::Invite:
+            if (!m_bInviteNotify &&
+                !CNick(Message.As<CInviteMessage>().GetInvitedNick())
+                     .NickEquals(m_sNick)) {
+                return false;
+            }
+            break;
+        default:
+            break;
     }
 
     CMessage Msg(Message);
@@ -550,11 +663,14 @@ bool CClient::PutClient(const CMessage& Message) {
         }
     }
 
-    MCString mssTags;
+    MCString mssNewTags;
+    MCString& mssTags = m_bMessageTagCap ? Msg.GetTags() : mssNewTags;
 
-    for (const auto& it : Msg.GetTags()) {
-        if (IsTagEnabled(it.first)) {
-            mssTags[it.first] = it.second;
+    if (!m_bMessageTagCap) {
+        for (const auto& it : Msg.GetTags()) {
+            if (IsTagEnabled(it.first)) {
+                mssTags[it.first] = it.second;
+            }
         }
     }
 
@@ -608,11 +724,13 @@ void CClient::PutModNotice(const CString& sModule, const CString& sLine) {
 
     DEBUG("(" << GetFullName()
               << ") ZNC -> CLI [:" + m_pUser->GetStatusPrefix() +
+                     ((sModule.empty()) ? "status" : sModule) + "!" +
                      ((sModule.empty()) ? "status" : sModule) +
-                     "!znc@znc.in NOTICE " << GetNick() << " :" << sLine
-              << "]");
+                     "@znc.in NOTICE "
+              << GetNick() << " :" << sLine << "]");
     Write(":" + m_pUser->GetStatusPrefix() +
-          ((sModule.empty()) ? "status" : sModule) + "!znc@znc.in NOTICE " +
+          ((sModule.empty()) ? "status" : sModule) + "!" +
+          ((sModule.empty()) ? "status" : sModule) + "@znc.in NOTICE " +
           GetNick() + " :" + sLine + "\r\n");
 }
 
@@ -623,16 +741,18 @@ void CClient::PutModule(const CString& sModule, const CString& sLine) {
 
     DEBUG("(" << GetFullName()
               << ") ZNC -> CLI [:" + m_pUser->GetStatusPrefix() +
+                     ((sModule.empty()) ? "status" : sModule) + "!" +
                      ((sModule.empty()) ? "status" : sModule) +
-                     "!znc@znc.in PRIVMSG " << GetNick() << " :" << sLine
-              << "]");
+                     "@znc.in PRIVMSG "
+              << GetNick() << " :" << sLine << "]");
 
     VCString vsLines;
     sLine.Split("\n", vsLines);
     for (const CString& s : vsLines) {
         Write(":" + m_pUser->GetStatusPrefix() +
-              ((sModule.empty()) ? "status" : sModule) +
-              "!znc@znc.in PRIVMSG " + GetNick() + " :" + s + "\r\n");
+              ((sModule.empty()) ? "status" : sModule) + "!" +
+              ((sModule.empty()) ? "status" : sModule) + "@znc.in PRIVMSG " +
+              GetNick() + " :" + s + "\r\n");
     }
 }
 
@@ -686,35 +806,145 @@ void CClient::RespondCap(const CString& sResponse) {
     PutClient(":irc.znc.in CAP " + GetNick() + " " + sResponse);
 }
 
+template <typename ManyStrings>
+static VCString MultiLine(const ManyStrings& ssCaps) {
+    VCString vsRes = {""};
+    for (const CString& sCap : ssCaps) {
+        if (vsRes.back().length() + sCap.length() > 400) {
+            vsRes.push_back(sCap);
+        } else {
+            if (!vsRes.back().empty()) {
+                vsRes.back() += " ";
+            }
+            vsRes.back() += sCap;
+        }
+    }
+    return vsRes;
+}
+
+const std::map<CString, std::function<void(CClient*, bool bVal)>>&
+CClient::CoreCaps() {
+    static const std::map<CString, std::function<void(CClient*, bool bVal)>>
+        mCoreCaps = [] {
+            std::map<CString, std::function<void(CClient*, bool bVal)>>
+                mCoreCaps = {
+                    {"multi-prefix",
+                     [](CClient* pClient, bool bVal) {
+                         pClient->m_bNamesx = bVal;
+                     }},
+                    {"userhost-in-names",
+                     [](CClient* pClient, bool bVal) {
+                         pClient->m_bUHNames = bVal;
+                     }},
+                    {"echo-message",
+                     [](CClient* pClient, bool bVal) {
+                         pClient->m_bEchoMessage = bVal;
+                     }},
+                    {"message-tags",
+                     [](CClient* pClient, bool bVal) {
+                         pClient->m_bMessageTagCap = bVal;
+                     }},
+                    {"server-time",
+                     [](CClient* pClient, bool bVal) {
+                         pClient->m_bServerTime = bVal;
+                         pClient->SetTagSupport("time", bVal);
+                     }},
+                    {"batch",
+                     [](CClient* pClient, bool bVal) {
+                         pClient->m_bBatch = bVal;
+                         pClient->SetTagSupport("batch", bVal);
+                     }},
+                    {"cap-notify",
+                     [](CClient* pClient, bool bVal) {
+                         pClient->m_bCapNotify = bVal;
+                     }},
+                    {"invite-notify",
+                     [](CClient* pClient, bool bVal) {
+                         pClient->m_bInviteNotify = bVal;
+                     }},
+                    {"chghost", [](CClient* pClient,
+                                   bool bVal) { pClient->m_bChgHost = bVal; }},
+                    {"sasl",
+                     [](CClient* pClient, bool bVal) {
+                         if (pClient->IsDuringSASL() && !bVal) {
+                             pClient->AbortSASL(
+                                 ":irc.znc.in 904 " + pClient->GetNick() +
+                                 " :SASL authentication aborted");
+                         }
+                         pClient->m_bSASLCap = bVal;
+                     }},
+                };
+
+            // For compatibility with older clients
+            mCoreCaps["znc.in/server-time-iso"] = mCoreCaps["server-time"];
+            mCoreCaps["znc.in/batch"] = mCoreCaps["batch"];
+            mCoreCaps["znc.in/self-message"] = [](CClient* pClient, bool bVal) {
+                pClient->m_bSelfMessage = bVal;
+            };
+
+            return mCoreCaps;
+        }();
+    return mCoreCaps;
+}
+
 void CClient::HandleCap(const CMessage& Message) {
     CString sSubCmd = Message.GetParam(0);
 
     if (sSubCmd.Equals("LS")) {
+        m_uCapVersion = std::max(m_uCapVersion, Message.GetParam(1).ToUShort());
         SCString ssOfferCaps;
-        for (const auto& it : m_mCoreCaps) {
-            bool bServerDependent = std::get<0>(it.second);
-            if (!bServerDependent ||
-                m_ssServerDependentCaps.count(it.first) > 0)
+        for (const auto& it : CoreCaps()) {
+            // TODO figure out a better API for this, including for modules
+            if (HasCap302() && it.first == "sasl") {
+                SCString ssMechanisms = EnumerateSASLMechanisms();
+                if (ssMechanisms.empty()) {
+                    // See the comment near 908. Here "sasl=" would also have wrong meaning.
+                    ssMechanisms.insert("*");
+                }
+                ssOfferCaps.insert(it.first + "=" +
+                                   CString(",").Join(ssMechanisms.begin(),
+                                                     ssMechanisms.end()));
+            } else {
                 ssOfferCaps.insert(it.first);
+            }
         }
-        GLOBALMODULECALL(OnClientCapLs(this, ssOfferCaps), NOTHING);
-        CString sRes =
-            CString(" ").Join(ssOfferCaps.begin(), ssOfferCaps.end());
-        RespondCap("LS :" + sRes);
+        NETWORKMODULECALL(OnClientCapLs(this, ssOfferCaps), GetUser(), GetNetwork(), this, NOTHING);
+        VCString vsFilteredCaps;
+        vsFilteredCaps.reserve(ssOfferCaps.size());
+        for (CString sCap : std::move(ssOfferCaps)) {
+            if (!CZNC::Get().GetClientCapBlacklist().count(
+                    sCap.Token(0, false, "="))) {
+                vsFilteredCaps.push_back(std::move(sCap));
+            }
+        }
+        VCString vsCaps = MultiLine(vsFilteredCaps);
         m_bInCap = true;
-        if (Message.GetParam(1).ToInt() >= 302) {
+        if (HasCap302()) {
             m_bCapNotify = true;
+            for (int i = 0; i < vsCaps.size() - 1; ++i) {
+                RespondCap("LS * :" + vsCaps[i]);
+            }
+            RespondCap("LS :" + vsCaps.back());
+        } else {
+            // Can't send more than one line of caps :(
+            RespondCap("LS :" + vsCaps.front());
         }
     } else if (sSubCmd.Equals("END")) {
         m_bInCap = false;
         if (!IsAttached()) {
-            if (!m_pUser && m_bGotUser && !m_bGotPass) {
+            if (IsDuringSASL()) {
+                AbortSASL(":irc.znc.in 904 " + GetNick() +
+                          " :SASL authentication aborted");
+            }
+
+            if (m_bGotUser && m_sSASLUser.empty() && !m_bGotPass) {
                 SendRequiredPasswordNotice();
             } else {
                 AuthUser();
             }
         }
     } else if (sSubCmd.Equals("REQ")) {
+        m_bInCap = true;
         VCString vsTokens;
         Message.GetParam(1).Split(" ", vsTokens, false);
 
@@ -724,16 +954,14 @@ void CClient::HandleCap(const CMessage& Message) {
             if (sCap.TrimPrefix("-")) bVal = false;
 
             bool bAccepted = false;
-            const auto& it = m_mCoreCaps.find(sCap);
-            if (m_mCoreCaps.end() != it) {
-                bool bServerDependent = std::get<0>(it->second);
-                bAccepted = !bServerDependent ||
-                            m_ssServerDependentCaps.count(sCap) > 0;
+            auto it = CoreCaps().find(sCap);
+            if (CoreCaps().end() != it) {
+                bAccepted = true;
             }
-            GLOBALMODULECALL(IsClientCapSupported(this, sCap, bVal),
+            NETWORKMODULECALL(IsClientCapSupported(this, sCap, bVal), GetUser(), GetNetwork(), this,
                              &bAccepted);
 
-            if (!bAccepted) {
+            if (!bAccepted || CZNC::Get().GetClientCapBlacklist().count(sCap)) {
                 // Some unsupported capability is requested
                 RespondCap("NAK :" + Message.GetParam(1));
                 return;
@@ -746,12 +974,12 @@ void CClient::HandleCap(const CMessage& Message) {
             CString sCap = sToken;
             if (sCap.TrimPrefix("-")) bVal = false;
 
-            auto handler_it = m_mCoreCaps.find(sCap);
-            if (m_mCoreCaps.end() != handler_it) {
-                const auto& handler = std::get<1>(handler_it->second);
-                handler(bVal);
+            auto handler_it = CoreCaps().find(sCap);
+            if (CoreCaps().end() != handler_it) {
+                const auto& handler = handler_it->second;
+                handler(this, bVal);
             }
-            GLOBALMODULECALL(OnClientCapRequest(this, sCap, bVal), NOTHING);
+            NETWORKMODULECALL(OnClientCapRequest(this, sCap, bVal), GetUser(), GetNetwork(), this, NOTHING);
 
             if (bVal) {
                 m_ssAcceptedCaps.insert(sCap);
@@ -762,9 +990,16 @@ void CClient::HandleCap(const CMessage& Message) {
 
         RespondCap("ACK :" + Message.GetParam(1));
     } else if (sSubCmd.Equals("LIST")) {
-        CString sList =
-            CString(" ").Join(m_ssAcceptedCaps.begin(), m_ssAcceptedCaps.end());
-        RespondCap("LIST :" + sList);
+        VCString vsCaps = MultiLine(m_ssAcceptedCaps);
+        if (HasCap302()) {
+            for (int i = 0; i < vsCaps.size() - 1; ++i) {
+                RespondCap("LIST * :" + vsCaps[i]);
+            }
+            RespondCap("LIST :" + vsCaps.back());
+        } else {
+            // Can't send more than one line of caps :(
+            RespondCap("LISTS :" + vsCaps.front());
+        }
     } else {
         PutClient(":irc.znc.in 410 " + GetNick() + " " + sSubCmd +
                   " :Invalid CAP subcommand");
@@ -784,7 +1019,7 @@ void CClient::ParsePass(const CString& sAuthLine) {
     }
 }
 
-void CClient::ParseUser(const CString& sAuthLine) {
+CString CClient::ParseUser(const CString& sAuthLine) {
     // user[@identifier][/network]
 
     const size_t uSlash = sAuthLine.rfind("/");
@@ -795,6 +1030,8 @@ void CClient::ParseUser(const CString& sAuthLine) {
     } else {
         ParseIdentifier(sAuthLine);
     }
+
+    return m_sUser;
 }
 
 void CClient::ParseIdentifier(const CString& sAuthLine) {
@@ -823,40 +1060,32 @@ void CClient::SetTagSupport(const CString& sTag, bool bState) {
     }
 }
 
-void CClient::NotifyServerDependentCaps(const SCString& ssCaps) {
-    for (const CString& sCap : ssCaps) {
-        const auto& it = m_mCoreCaps.find(sCap);
-        if (m_mCoreCaps.end() != it) {
-            bool bServerDependent = std::get<0>(it->second);
-            if (bServerDependent) {
-                m_ssServerDependentCaps.insert(sCap);
+void CClient::NotifyServerDependentCap(const CString& sCap, bool bValue, const CString& sValue) {
+    if (bValue && !CZNC::Get().GetClientCapBlacklist().count(sCap)) {
+        if (HasCapNotify()) {
+            if (HasCap302() && !sValue.empty()) {
+                PutClient(":irc.znc.in CAP " + GetNick() + " NEW :" + sCap + "=" + sValue);
+            } else {
+                PutClient(":irc.znc.in CAP " + GetNick() + " NEW :" + sCap);
             }
         }
-    }
-
-    if (HasCapNotify() && !m_ssServerDependentCaps.empty()) {
-        CString sCaps = CString(" ").Join(m_ssServerDependentCaps.begin(),
-                                          m_ssServerDependentCaps.end());
-        PutClient(":irc.znc.in CAP " + GetNick() + " NEW :" + sCaps);
+    } else {
+        if (HasCapNotify()) {
+            PutClient(":irc.znc.in CAP " + GetNick() + " DEL :" + sCap);
+        }
+        m_ssAcceptedCaps.erase(sCap);
     }
 }
 
-void CClient::ClearServerDependentCaps() {
-    if (HasCapNotify() && !m_ssServerDependentCaps.empty()) {
-        CString sCaps = CString(" ").Join(m_ssServerDependentCaps.begin(),
-                                          m_ssServerDependentCaps.end());
-        PutClient(":irc.znc.in CAP " + GetNick() + " DEL :" + sCaps);
+namespace {
+template <typename X, class = void>
+struct message_has_text : std::false_type {};
 
-        for (const CString& sCap : m_ssServerDependentCaps) {
-            const auto& it = m_mCoreCaps.find(sCap);
-            if (m_mCoreCaps.end() != it) {
-                const auto& handler = std::get<1>(it->second);
-                handler(false);
-            }
-        }
-    }
-
-    m_ssServerDependentCaps.clear();
+template <typename X>
+struct message_has_text<
+    X, std::void_t<decltype(std::declval<const X&>().GetText()),
+                   decltype(std::declval<X&>().SetText(""))>> : std::true_type {
+};
 }
 
 template <typename T>
@@ -870,18 +1099,27 @@ void CClient::AddBuffer(const T& Message) {
     Format.Clone(Message);
     Format.SetNick(CNick(_NAMEDFMT(GetNickMask())));
     Format.SetTarget(_NAMEDFMT(sTarget));
-    Format.SetText("{text}");
+    if constexpr (message_has_text<T>::value) {
+        Format.SetText("{text}");
+    }
 
+    CString sText;
     CChan* pChan = m_pNetwork->FindChan(sTarget);
     if (pChan) {
         if (!pChan->AutoClearChanBuffer() || !m_pNetwork->IsUserOnline()) {
-            pChan->AddBuffer(Format, Message.GetText());
+            if constexpr (message_has_text<T>::value) {
+                sText = Message.GetText();
+            }
+            pChan->AddBuffer(Format, sText);
         }
     } else if (Message.GetType() != CMessage::Type::Notice) {
         if (!m_pUser->AutoClearQueryBuffer() || !m_pNetwork->IsUserOnline()) {
             CQuery* pQuery = m_pNetwork->AddQuery(sTarget);
             if (pQuery) {
-                pQuery->AddBuffer(Format, Message.GetText());
+                if constexpr (message_has_text<T>::value) {
+                    sText = Message.GetText();
+                }
+                pQuery->AddBuffer(Format, sText);
             }
         }
     }
@@ -953,15 +1191,171 @@ bool CClient::OnActionMessage(CActionMessage& Message) {
                           this, &bContinue);
         if (bContinue) continue;
 
+        if (sTarget.TrimPrefix(m_pUser->GetStatusPrefix())) {
+            EchoMessage(Message);
+            continue;
+        }
+
         if (m_pNetwork) {
             AddBuffer(Message);
             EchoMessage(Message);
-            PutIRC(Message.ToString(CMessage::ExcludePrefix |
-                                    CMessage::ExcludeTags));
+            PutIRCStripping(Message);
         }
     }
 
     return true;
+}
+
+void CClient::SendSASLChallenge(CString sMessage) {
+    constexpr size_t uMaxSASLMsgLength = 400u;
+    sMessage.Base64Encode();
+    size_t uChallengeSize = sMessage.length();
+
+    for (int i = 0; i < uChallengeSize; i += uMaxSASLMsgLength) {
+        CString sMsgPart = sMessage.substr(i, uMaxSASLMsgLength);
+        PutClient("AUTHENTICATE " + sMsgPart);
+    }
+    if (uChallengeSize % uMaxSASLMsgLength == 0) {
+        PutClient("AUTHENTICATE +");
+    }
+}
+
+void CClient::OnAuthenticateMessage(const CAuthenticateMessage& Message) {
+    if (!m_bSASLCap) {
+        PutClient(":irc.znc.in 904 " + GetNick() + " :SASL not enabled");
+        return;
+    }
+
+    if (!m_sSASLUser.empty() || IsAttached()) {
+        PutClient(":irc.znc.in 907 " + GetNick() +
+                  " :You have already authenticated using SASL");
+        return;
+    }
+
+    auto SASLReset = [this]() {
+        m_sSASLMechanism = "";
+        m_sSASLBuffer = "";
+    };
+    CString sMessage = Message.GetText();
+
+    if (sMessage.Equals("*")) {
+        AbortSASL(":irc.znc.in 906 " + GetNick() +
+                  " :SASL authentication aborted");
+        return;
+    }
+
+    constexpr size_t uMaxSASLMsgLength = 400u;
+    if (sMessage.length() > uMaxSASLMsgLength) {
+        AbortSASL(":irc.znc.in 905 " + GetNick() + " :SASL message too long");
+        return;
+    }
+
+    if (!IsDuringSASL()) {
+        if (m_ssPreviouslyFailedSASLMechanisms.find(sMessage) !=
+            m_ssPreviouslyFailedSASLMechanisms.end()) {
+            // This prevents the client from brute forcing multiple passwords
+            // on the same connection.
+            PutClient(":irc.znc.in 904 " + GetNick() +
+                      " :SASL authentication failed");
+            SASLReset();
+            return;
+        }
+        SCString ssMechanisms = EnumerateSASLMechanisms();
+        if (ssMechanisms.find(sMessage) == ssMechanisms.end()) {
+            if (ssMechanisms.empty()) {
+                // If it happens that no mechanisms are available, an empty
+                // string will cause issues with IRC frames. Probably we should
+                // disable the whole 'sasl' cap, but that becomes complicated
+                // because need to track changes to the list of available caps
+                // (modules adding new mechanisms) and send cap-notify. This
+                // hack is simpler to do. And if a client decides to use
+                // actually use this fake '*' mechanism, they probably won't
+                // succeed anyway.
+                PutClient(":irc.znc.in 908 " + GetNick() +
+                          " * :No SASL mechanisms are available");
+            } else {
+                PutClient(":irc.znc.in 908 " + GetNick() + " " +
+                          CString(",").Join(ssMechanisms.begin(),
+                                            ssMechanisms.end()) +
+                          " :are available SASL mechanisms");
+            }
+            PutClient(":irc.znc.in 904 " + GetNick() +
+                      " :SASL authentication failed");
+            SASLReset();
+
+            return;
+        }
+
+        m_sSASLMechanism = sMessage;
+
+        bool bResult = false;
+        CString sChallenge;
+        _GLOBALMODULECALL(
+            OnClientSASLServerInitialChallenge(m_sSASLMechanism, sChallenge),
+            nullptr, nullptr, this, &bResult);
+        if (!bResult) {
+            SendSASLChallenge(std::move(sChallenge));
+        }
+        return;
+    }
+
+    if (m_sSASLBuffer.length() + sMessage.length() > 10 * 1024) {
+        AbortSASL(":irc.znc.in 904 " + GetNick() + " :SASL response too long");
+        return;
+    }
+
+    if (sMessage.length() == uMaxSASLMsgLength) {
+        m_sSASLBuffer += sMessage;
+        return;
+    }
+
+    if (sMessage != "+") {
+        m_sSASLBuffer += sMessage;
+    }
+
+    m_sSASLBuffer.Base64Decode();
+
+    bool bResult = false;
+
+    _GLOBALMODULECALL(
+        OnClientSASLAuthenticate(m_sSASLMechanism, m_sSASLBuffer),
+        nullptr, nullptr, this, &bResult);
+    m_sSASLBuffer.clear();
+}
+
+void CClient::AbortSASL(const CString& sFullIRCLine) {
+    PutClient(sFullIRCLine);
+    _GLOBALMODULECALL(OnClientSASLAborted(), nullptr, nullptr, this, NOTHING);
+    m_sSASLMechanism = "";
+    m_sSASLBuffer = "";
+}
+
+void CClient::RefuseSASLLogin(const CString& sReason) {
+    PutClient(":irc.znc.in 904 " + GetNick() + " :" + sReason);
+    m_ssPreviouslyFailedSASLMechanisms.insert(m_sSASLMechanism);
+    m_sSASLMechanism = "";
+    m_sSASLBuffer = "";
+    _GLOBALMODULECALL(OnFailedLogin("", GetRemoteIP()), nullptr, nullptr, this,
+                      NOTHING);
+}
+
+void CClient::AcceptSASLLogin(CUser& User) {
+    PutClient(":irc.znc.in 900 " + GetNick() + " " + GetNick() + "!" +
+              User.GetIdent() + "@" + GetRemoteIP() + " " + User.GetUsername() +
+              " :You are now logged in as " + User.GetUsername());
+    PutClient(":irc.znc.in 903 " + GetNick() +
+              " :SASL authentication successful");
+    m_sSASLMechanism = "";
+    m_sSASLBuffer = "";
+    m_sSASLUser = User.GetUsername();
+}
+
+SCString CClient::EnumerateSASLMechanisms() const {
+    SCString ssMechanisms;
+    // FIXME Fix this const_cast
+    _GLOBALMODULECALL(OnClientGetSASLMechanisms(ssMechanisms), nullptr, nullptr,
+                      const_cast<CClient*>(this), NOTHING);
+    return ssMechanisms;
 }
 
 bool CClient::OnCTCPMessage(CCTCPMessage& Message) {
@@ -1013,6 +1407,10 @@ bool CClient::OnCTCPMessage(CCTCPMessage& Message) {
         }
         if (bContinue) continue;
 
+        if (sTarget.TrimPrefix(m_pUser->GetStatusPrefix())) {
+            continue;
+        }
+
         if (!GetIRCSock()) {
             // Some lagmeters do a NOTICE to their own nick, ignore those.
             if (!sTarget.Equals(m_sNick))
@@ -1023,8 +1421,7 @@ bool CClient::OnCTCPMessage(CCTCPMessage& Message) {
         }
 
         if (m_pNetwork) {
-            PutIRC(Message.ToString(CMessage::ExcludePrefix |
-                                    CMessage::ExcludeTags));
+            PutIRCStripping(Message);
         }
     }
 
@@ -1072,13 +1469,13 @@ bool CClient::OnJoinMessage(CJoinMessage& Message) {
                     pChan->SetKey(sKey);
                 }
             }
-        }
 
-        if (!sChannel.empty()) {
-            sChans += (sChans.empty()) ? sChannel : CString("," + sChannel);
+            if (!sChannel.empty() && m_pNetwork->IsIRCConnected()) {
+                sChans += (sChans.empty()) ? sChannel : CString("," + sChannel);
 
-            if (!vsKeys.empty()) {
-                sKeys += (sKeys.empty()) ? sKey : CString("," + sKey);
+                if (!vsKeys.empty()) {
+                    sKeys += (sKeys.empty()) ? sKey : CString("," + sKey);
+                }
             }
         }
     }
@@ -1127,6 +1524,8 @@ bool CClient::OnNoticeMessage(CNoticeMessage& Message) {
         }
 
         if (sTarget.TrimPrefix(m_pUser->GetStatusPrefix())) {
+            EchoMessage(Message);
+
             if (!sTarget.Equals("status")) {
                 CALLMOD(sTarget, this, m_pUser, m_pNetwork,
                         OnModNotice(Message.GetText()));
@@ -1151,8 +1550,7 @@ bool CClient::OnNoticeMessage(CNoticeMessage& Message) {
         if (m_pNetwork) {
             AddBuffer(Message);
             EchoMessage(Message);
-            PutIRC(Message.ToString(CMessage::ExcludePrefix |
-                                    CMessage::ExcludeTags));
+            PutIRCStripping(Message);
         }
     }
 
@@ -1225,6 +1623,41 @@ bool CClient::OnQuitMessage(CQuitMessage& Message) {
     return true;
 }
 
+bool CClient::OnTagMessage(CTargetMessage& Message) {
+    CString sTargets = Message.GetTarget();
+
+    VCString vTargets;
+    sTargets.Split(",", vTargets, false);
+
+    for (CString& sTarget : vTargets) {
+        Message.SetTarget(sTarget);
+        if (m_pNetwork) {
+            // May be nullptr.
+            Message.SetChan(m_pNetwork->FindChan(sTarget));
+        }
+
+        bool bContinue = false;
+        NETWORKMODULECALL(OnUserTagMessage(Message), m_pUser, m_pNetwork,
+                          this, &bContinue);
+        if (bContinue) continue;
+
+        if (sTarget.TrimPrefix(m_pUser->GetStatusPrefix())) {
+            EchoMessage(Message);
+            continue;
+        }
+
+        if (m_pNetwork) {
+            AddBuffer(Message);
+            EchoMessage(Message);
+            if (GetIRCSock() && GetIRCSock()->HasMessageTagCap()) {
+                PutIRCStripping(Message);
+            }
+        }
+    }
+
+    return true;
+}
+
 bool CClient::OnTextMessage(CTextMessage& Message) {
     CString sTargets = Message.GetTarget();
 
@@ -1268,8 +1701,7 @@ bool CClient::OnTextMessage(CTextMessage& Message) {
         if (m_pNetwork) {
             AddBuffer(Message);
             EchoMessage(Message);
-            PutIRC(Message.ToString(CMessage::ExcludePrefix |
-                                    CMessage::ExcludeTags));
+            PutIRCStripping(Message);
         }
     }
 

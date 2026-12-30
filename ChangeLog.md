@@ -1,3 +1,186 @@
+# ZNC 1.10.3 (2026-09-13)
+
+This is a security release to fix the following issues:
+
+## CVE-2026-82373
+
+Use-after-free when unloading modules, triggered by unprivileged users.
+
+Note that the fix required a slight API change for `OnEmbeddedWebRequest`:
+now the callers (webadmin is the only known caller of it) call it via
+`DoEmbeddedWebRequest()` instead. The modules which implement this hook
+need no changes.
+
+To mitigate, set `DenyLoadMod` to true.
+
+Found by Claude from Anthropic, reported by Ada Logics.
+
+## CVE-2026-82374
+
+Null pointer dereference in crypt module, triggered by IRC server.
+
+Found and fixed by KindOne.
+
+## CVE-2020-11022, CVE-2020-11023
+
+Updated the old bundled vulnerable version of jQuery to 3.5.1.
+
+
+# ZNC 1.10.2 (2026-05-07)
+
+## Fixes
+
+* Fix build with SWIG 4.4.
+* Fix build in the event some parts of Boost are installed but Boost.Locale is not.
+* Make `GetClient()` work in the `OnClientGetSASLMechanisms` module callback.
+* Stop accidentally requiring new perl 5.35.1, regression from 1.10.0.
+
+
+# ZNC 1.10.1 (2025-07-01)
+
+This release fixes several regressions and features introduced in 1.10.0.
+
+## Fixes
+
+* Fix use-after-free in capabilities handling. The visible effect of this was either crash, or some capabilities having wrong state.
+* Fix nullptr dereference in TAGMSG handling.
+* Preserve `DisableClientCap/DisableServerCap` settings when writing config.
+
+## New
+
+* The listening unix socket can now be configured to belong to a specific group and/or to have a specific file access mode. The syntax for AddPort command is `unix:ssl,group=mygroup,mode=666:/path`, some of these options can be skipped if the feature is not needed.
+
+
+# ZNC 1.10.0 (2025-06-09)
+
+## New
+
+* Implemented several IRCv3 features:
+    * SASL [v3.1](https://ircv3.net/specs/extensions/sasl-3.1) and [v3.2](https://ircv3.net/specs/extensions/sasl-3.2) for clients. It's possible to optionally pass network name and/or client id in the "authorization ID" field of SASL, with the same syntax as without SASL: `user@client/network`. Core gained several new module hooks, the specific mechanisms are implemented in modules:
+        * saslplainauth implements PLAIN mechanism; this module is loaded by default for new installations, and it supports checking the password using other modules such as imapauth.
+        * certauth implements EXTERNAL mechanism.
+    * [message-tags](https://ircv3.net/specs/extensions/message-tags) capability. Several message tags had been supported already, but in a limited way: no arbitrary tags, no TAGMSG, and only sending tags to client; now these limitations are gone.
+    * [chghost](https://ircv3.net/specs/extensions/chghost) capability. The fallback for clients which don't support it is as usual: QUIT followed by JOIN and MODE.
+    * [invite-notify](https://ircv3.net/specs/extensions/invite-notify) capability.
+* Added a way to disable capabilities, both on client side and server side, using `DisableClientCap = ...` and `DisableServerCap = ...` in config respectively. If disabled, the client cap will be missing from CAP LS and CAP NEW, NAKed if requested by client, and the server cap won't be requested from IRC server, though it won't prevent usage of e.g. send_raw to request it anyway.
+* Warn user if flood protection is delaying the messages for too long.
+* Added experimental support for unix sockets: for listeners, for connections to server, and for modules. The syntax for `/znc AddServer` and `/znc AddPort` is `unix:/path` and `unix:ssl:/path`, and only admins are allowed to add such servers. Note that on certain platforms (e.g. cygwin) this doesn't work very well.
+* `znc --makepem` now takes the CN from `gethostname()` and `uname()` if available. This is still overrideable via `HOSTNAME` environment variable.
+
+## Fixes
+
+* Fixed high CPU usage when ZNC is connecting to a server.
+* Sped up capability negotiation with the server: now several capabilities are requested together, and retried one by one later only if server rejected the whole message. This should decrease "Registration timeout" errors.
+* Don't forward client JOINs during registration, as client autojoining channels may interfere with registration. This also should decrease "Registration timeout" errors.
+* Fixed the translation pipeline again, pulled latest translations from crowdin - the pipeline had broken before 1.9.1, but we didn't notice, leaving translations outdated.
+* Fixed sending server passwords with spaces in them.
+* CTCP sent to `*status` shouldn't reach server.
+* Made PING skip the flood protection queue just like PONG does. This was rarely an issue in practice, but on very quiet servers where nothing is going on, ZNC could disconnect due to timeout because the PING message which server would reply to with PONG is also stuck in the queue and not sent.
+* Made CTCP flood timer use monotonic time.
+
+## Modules
+
+* certauth:
+    * it's no longer required to send a garbage password via `PASS` command, if the client uses SASL EXTERNAL.
+    * switched fingerprints from SHA-1 to more secure SHA-256. For now it still accepts old configs, and if the correct certificate is present, automatically replaces the stored fingerprint with SHA-256, but the support for SHA-1 will be removed in some future version.
+* log: don't log user quits to logs of channels that are disabled.
+* modperl: removed usage of deprecated keywords `given`/`when`.
+* sasl: if RequireAuth is set, but SASL failed, don't disable the network anymore, simply disconnect, and try later, because such issue is often transient, while IRC services are down.
+* webadmin:
+    * fixed editing fields which are allowed to be edited while `DenySetNetwork` is set.
+    * removed old compatibility code for pre-0.090 versions of parsing arguments to module to open another web port.
+
+## Notes for package maintainers
+
+Minimum version of Boost for the optional I18N support is now 1.70 for [compatibility with new CMake](https://cmake.org/cmake/help/latest/policy/CMP0167.html).
+
+## Internal
+
+* Updated integration tests to Qt 6; Qt 5 is still supported, use `export ZNC_QT_VER=5` to use it instead of Qt 6.
+* Made integration tests run in parallel.
+* Don't test presence of i18n in the test when it's disabled.
+* Moved the base64 table from header to .cpp
+
+
+# ZNC 1.9.1 (2024-07-03)
+
+* This is a security release to fix CVE-2024-39844: remote code execution vulnerability in modtcl.
+    * To mitigate this for existing installations, simply unload the modtcl module for every user, if it's loaded. Note that only users with admin rights can load modtcl at all.
+    * Thanks to Johannes Kuhn (DasBrain) for reporting, to glguy for the patch, and to multiple IRC network operators for help with mitigating this on server side before disclosure.
+* Improve tooltips in webadmin.
+
+
+# ZNC 1.9.0 (2024-02-22)
+
+## New
+* Support for capability negotiation 302 and `cap-notify`. ZNC now has API `AddServerDependentCapability()`, using which modules can easily implement new capabilities: if server supports a cap, it will automatically be offered to clients which support `cap-notify` and ZNC will notify the module when the capability is enabled or disabled for server and for each client.
+    * Several capabilities (`away-notify`, `account-notify`, `extended-join`) were moved from the core to a new module: corecaps.
+    * The corecaps module is loaded automatically when upgrading from old config and when creating new config, but it's possible to unload it.
+        * Note: users who were using pre-release versions of 1.9.x (from git or from nightly tarballs) won't have it loaded automatically, because the existing config states `Version = 1.9`. In such case you can load it manually. This is to honor choice of users who decide to unload it, since we don't know whether the module is missing intentionally.
+    * Added support for `account-tag` capability, also in corecaps module.
+* Updated password hashing algorithm from SHA-256 to Argon2id (if libargon2 is installed). Existing passwords are transparently upgraded upon login.
+* Allow ordering of channels: via `ListChans`, `MoveChan` and `SwapChans` commands, and via webadmin.
+* New user options: `DenySetIdent`, `DenySetNetwork`, `DenySetRealName`, `DenySetQuitMsg`, `DenySetCTCPReplies`.
+* Switched `--makeconf` wizard default network from freenode to Libera.
+* Added Portuguese and Turkish translations.
+* znc-buildmod: output where the module was written to
+
+## Fixes
+* Fixed crash when receiving SASL lines from server without having negotiated SASL via CAP.
+* Fixed build with SWIG 4.2.0.
+* Fixed build with LibreSSL.
+* Fixed handling of timezones when parsing server-time tags received from server.
+* Use module names as the module ident, otherwise some clients were merging conversations with different modules together.
+* Stopped sending invalid 333 (`RPL_TOPICWHOTIME`) to client if topic owner is unknown.
+* Fixed an ODR violation.
+* Better hide password in PASS debug lines, sometimes it was not hidden.
+* CAP REQ sent by client without CAP LS now suspends the registration as the spec requires.
+
+## Modules
+* autoop: In some cases settings were parsed incorrectly, resulting in failure to do the autoop, now it's fixed.
+* clientnotify: Added options to reduce amount of notifications depending on the IP and the client ID of the connecting client.
+* controlpanel: Fixed help output.
+* log: Log nickserv account in the joins lines.
+* modperl: Allow overriding label for timers, which means now there can be more than 1 timer per module.
+* modpython:
+    * Rewrote internals of how modpython loads modules.
+    * Main motivation for the switch from using `imp` to using `importlib` was to support Python 3.12+.
+        * As an additional benefit, now it's possible to structure the module as a python package (a subdirectory with `__init__.py` and other .py files).
+        * All the old python modules should load as they were before.
+        * ZNC no longer supports loading a C python extension directly through modpython (though I doubt there were any users of that obscure feature): if you want to some parts of the module to be compiled, you can always import that from `__init__.py`.
+    * Implemented `Module.AddCommand()`
+* route_replies:
+    * Added Solanum-specific 337 (`RPL_WHOISTEXT`) to possible replies of `/whois`.
+    * Route replies to `/topic`.
+* sasl: Don't forward 908 (`RPL_SASLMECHS`) to clients.
+* webadmin: Fixed order of breadcrumbs in network page.
+* watch: Allow new entries to use spaces.
+
+## Notes for package maintainers
+* Require C++17 compiler. That is, GCC 8+ or Clang 5+.
+* Removed autoconf, leaving only CMake as the build system. The `configure` script is now merely a wrapper for CMake, and accepts mostly the same parameters as the old `configure`. You can use either `configure` as before, or CMake directly. Minimum supported CMake version is 3.13.
+* If cctz library is available on the system, it will be used, otherwise the bundled copy will be used.
+* libargon2 is new optional dependency.
+* Dropped support for Python < 3.4
+* Dropped support for SWIG < 4.0.1
+* The systemd unit now passes `--datadir=/var/lib/znc`.
+
+## Internal
+* Switched to steady clock for cache map and for sockets to fix certain issues with leap seconds and DST.
+* Made `CUser::Put...()` send to all clients instead of only networkless clients. Deprecate `CUser::PutAllUser()`.
+* Setup Github Actions to replace old Travis CI setup.
+* Added CIFuzz.
+* Added CodeQL.
+* List of translators is now automatically generated from Crowdin.
+* Modernized the way how CMake is used.
+* Updated default SSL settings from Mozilla recommendations.
+* Rewrote message parsing using `std::string_view`, improving the performance of the parser.
+* Web: removed legacy xhtml syntax.
+* Documented more functions.
+* Made some integration tests run faster by changing ServerThrottle value in the test.
+
+
+
 # ZNC 1.8.2 (2020-07-07)
 
 ## New

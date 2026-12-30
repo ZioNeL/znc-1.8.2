@@ -6,8 +6,8 @@ msgstr ""
 "X-Crowdin-Project: znc-bouncer\n"
 "X-Crowdin-Project-ID: 289533\n"
 "X-Crowdin-Language: pt-BR\n"
-"X-Crowdin-File: /1.8.x/modules/po/autocycle.pot\n"
-"X-Crowdin-File-ID: 300\n"
+"X-Crowdin-File: /1.10.x/modules/po/autocycle.pot\n"
+"X-Crowdin-File-ID: 576\n"
 "Project-Id-Version: znc-bouncer\n"
 "Language-Team: Portuguese, Brazilian\n"
 "Language: pt_BR\n"
@@ -29,14 +29,17 @@ msgid "List all entries"
 msgstr ""
 
 #: autocycle.cpp:46
+#, c++-format
 msgid "Unable to add {1}"
 msgstr ""
 
 #: autocycle.cpp:66
+#, c++-format
 msgid "{1} is already added"
 msgstr ""
 
 #: autocycle.cpp:68
+#, c++-format
 msgid "Added {1} to list"
 msgstr ""
 
@@ -45,6 +48,7 @@ msgid "Usage: Add [!]<#chan>"
 msgstr "Sintaxe: Add [!]<#canal>"
 
 #: autocycle.cpp:78
+#, c++-format
 msgid "Removed {1} from list"
 msgstr ""
 
@@ -54,7 +58,7 @@ msgstr "Sintaxe: Del [!]<#canal>"
 
 #: autocycle.cpp:85 autocycle.cpp:90 autocycle.cpp:95
 msgid "Channel"
-msgstr ""
+msgstr "Canal"
 
 #: autocycle.cpp:101
 msgid "You have no entries."

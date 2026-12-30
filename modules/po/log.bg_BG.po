@@ -6,8 +6,8 @@ msgstr ""
 "X-Crowdin-Project: znc-bouncer\n"
 "X-Crowdin-Project-ID: 289533\n"
 "X-Crowdin-Language: bg\n"
-"X-Crowdin-File: /1.8.x/modules/po/log.pot\n"
-"X-Crowdin-File-ID: 314\n"
+"X-Crowdin-File: /1.10.x/modules/po/log.pot\n"
+"X-Crowdin-File-ID: 588\n"
 "Project-Id-Version: znc-bouncer\n"
 "Language-Team: Bulgarian\n"
 "Language: bg_BG\n"
@@ -30,7 +30,7 @@ msgstr ""
 
 #: log.cpp:67
 msgid "<var> true|false"
-msgstr ""
+msgstr "<var> истина|лъжа"
 
 #: log.cpp:68
 msgid "Set one of the following options: joins, quits, nickchanges"
@@ -53,6 +53,7 @@ msgid "No logging rules. Everything is logged."
 msgstr ""
 
 #: log.cpp:161
+#, c++-format
 msgid "1 rule removed: {2}"
 msgid_plural "{1} rules removed: {2}"
 msgstr[0] ""
@@ -61,7 +62,7 @@ msgstr[1] ""
 #: log.cpp:168 log.cpp:174
 msgctxt "listrules"
 msgid "Rule"
-msgstr ""
+msgstr "Правило"
 
 #: log.cpp:169 log.cpp:175
 msgctxt "listrules"
@@ -126,23 +127,26 @@ msgid "Not logging nick changes"
 msgstr ""
 
 #: log.cpp:352
+#, c++-format
 msgid ""
 "Invalid args [{1}]. Only one log path allowed.  Check that there are no "
 "spaces in the path."
 msgstr ""
 
 #: log.cpp:402
+#, c++-format
 msgid "Invalid log path [{1}]"
 msgstr ""
 
 #: log.cpp:405
+#, c++-format
 msgid "Logging to [{1}]. Using timestamp format '{2}'"
 msgstr ""
 
-#: log.cpp:560
+#: log.cpp:580
 msgid "[-sanitize] Optional path where to store logs."
 msgstr ""
 
-#: log.cpp:564
+#: log.cpp:584
 msgid "Writes IRC logs."
 msgstr ""

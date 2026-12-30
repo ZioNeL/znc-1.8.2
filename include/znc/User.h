@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2004-2020 ZNC, see the NOTICE file for details.
+ * Copyright (C) 2004-2025 ZNC, see the NOTICE file for details.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -45,24 +45,27 @@ class CUser : private CCoreTranslationMixin {
 
     bool ParseConfig(CConfig* Config, CString& sError);
 
-    // TODO refactor this
     enum eHashType {
         HASH_NONE,
         HASH_MD5,
         HASH_SHA256,
+        HASH_ARGON2ID,
 
-        HASH_DEFAULT = HASH_SHA256
+        // This should be kept in sync with CUtils::SaltedHash
+#if ZNC_HAVE_ARGON
+        HASH_DEFAULT = HASH_ARGON2ID,
+#else
+        HASH_DEFAULT = HASH_SHA256,
+#endif
     };
 
-    // If you change the default hash here and in HASH_DEFAULT,
-    // don't forget CUtils::sDefaultHash!
-    // TODO refactor this
     static CString SaltedHash(const CString& sPass, const CString& sSalt) {
-        return CUtils::SaltedSHA256Hash(sPass, sSalt);
+        return CUtils::SaltedHash(sPass, sSalt);
     }
 
     CConfig ToConfig() const;
-    bool CheckPass(const CString& sPass) const;
+    /** Checks password, may upgrade the hash method. */
+    bool CheckPass(const CString& sPass);
     bool AddAllowedHost(const CString& sHostMask);
     bool RemAllowedHost(const CString& sHostMask);
     void ClearAllowedHosts();
@@ -93,7 +96,10 @@ class CUser : private CCoreTranslationMixin {
     bool PutUser(const CString& sLine, CClient* pClient = nullptr,
                  CClient* pSkipClient = nullptr);
     bool PutAllUser(const CString& sLine, CClient* pClient = nullptr,
-                    CClient* pSkipClient = nullptr);
+                    CClient* pSkipClient = nullptr)
+        ZNC_MSG_DEPRECATED("Use PutUser() instead") {
+        return PutUser(sLine, pClient, pSkipClient);
+    }
     bool PutStatus(const CString& sLine, CClient* pClient = nullptr,
                    CClient* pSkipClient = nullptr);
     bool PutStatusNotice(const CString& sLine, CClient* pClient = nullptr,
@@ -137,6 +143,11 @@ class CUser : private CCoreTranslationMixin {
     void SetDenyLoadMod(bool b);
     void SetAdmin(bool b);
     void SetDenySetBindHost(bool b);
+    void SetDenySetIdent(bool b);
+    void SetDenySetNetwork(bool b);
+    void SetDenySetRealName(bool b);
+    void SetDenySetQuitMsg(bool b);
+    void SetDenySetCTCPReplies(bool b);
     bool SetStatusPrefix(const CString& s);
     void SetDefaultChanModes(const CString& s);
     void SetClientEncoding(const CString& s);
@@ -192,6 +203,11 @@ class CUser : private CCoreTranslationMixin {
     bool DenyLoadMod() const;
     bool IsAdmin() const;
     bool DenySetBindHost() const;
+    bool DenySetIdent() const;
+    bool DenySetNetwork() const;
+    bool DenySetRealName() const;
+    bool DenySetQuitMsg() const;
+    bool DenySetCTCPReplies() const;
     bool MultiClients() const;
     bool AuthOnlyViaModule() const;
     const CString& GetStatusPrefix() const;
@@ -254,6 +270,11 @@ class CUser : private CCoreTranslationMixin {
     bool m_bDenyLoadMod;
     bool m_bAdmin;
     bool m_bDenySetBindHost;
+    bool m_bDenySetIdent;
+    bool m_bDenySetNetwork;
+    bool m_bDenySetRealName;
+    bool m_bDenySetQuitMsg;
+    bool m_bDenySetCTCPReplies;
     bool m_bAutoClearChanBuffer;
     bool m_bAutoClearQueryBuffer;
     bool m_bBeingDeleted;

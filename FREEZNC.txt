@@ -1,0 +1,13 @@
+FreeZNC 1.10.3
+==============
+
+This tree is official ZNC 1.10.3 with the NetIRC FreeZNC restriction.
+
+Normal users cannot add, delete, or change networks or servers.
+ZNC admins can.
+
+The version string is:
+  ZNC 1.10.3+FreeZNC
+
+See ../install.txt for the upgrade steps on user ircu.
+Do not run znc --makeconf on an existing FreeZNC installation.

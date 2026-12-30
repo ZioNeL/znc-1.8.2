@@ -24,9 +24,9 @@ msgid "The password of the channel, if there is one."
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/add_edit_chan.tmpl:30
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:241
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:260
-msgid "Buffer Size:"
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:258
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:277
+msgid "Buffer size:"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/add_edit_chan.tmpl:32
@@ -34,8 +34,8 @@ msgid "The buffer count."
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/add_edit_chan.tmpl:36
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:235
-msgid "Default Modes:"
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:252
+msgid "Default modes:"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/add_edit_chan.tmpl:38
@@ -43,7 +43,7 @@ msgid "The default modes of the channel."
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/add_edit_chan.tmpl:46
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:270
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:287
 msgid "Flags"
 msgstr ""
 
@@ -52,20 +52,20 @@ msgid "Save to config"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/add_edit_chan.tmpl:67
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:282
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:410
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:296
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:429
 msgid "Module {1}"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/add_edit_chan.tmpl:75
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:290
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:419
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:304
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:438
 msgid "Save and return"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/add_edit_chan.tmpl:76
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:291
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:420
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:305
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:439
 msgid "Save and continue"
 msgstr ""
 
@@ -77,624 +77,635 @@ msgstr ""
 msgid "Add Channel and continue"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:8
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:11
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:13
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:16
 msgid "&lt;password&gt;"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:11
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:12
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:16
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:17
 msgid "&lt;network&gt;"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:14
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:19
 msgid ""
 "To connect to this network from your IRC client, you can set the server "
 "password field as <code>{1}</code> or username field as <code>{2}</code>"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:24
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:29
 msgid "Network Info"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:25
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:30
 msgid ""
 "Nick, AltNick, Ident, RealName, BindHost can be left empty to use the value "
 "from the user."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:29
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:34
 msgid "Network Name:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:31
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:36
 msgid "The name of the IRC network."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:35
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:69
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:41
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:73
 msgid "Nickname:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:37
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:71
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:43
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:75
 msgid "Your nickname on IRC."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:40
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:74
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:46
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:78
 msgid "Alt. Nickname:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:42
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:76
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:48
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:80
 msgid "Your secondary nickname, if the first is not available on IRC."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:46
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:80
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:52
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:84
 msgid "Ident:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:48
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:54
 msgid "Your ident."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:51
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:91
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:57
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:96
 msgid "Realname:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:53
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:93
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:59
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:98
 msgid "Your real name."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:58
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:99
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:64
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:104
 msgid "BindHost:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:65
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:112
-msgid "Quit Message:"
-msgstr ""
-
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:67
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:114
-msgid "You may define a Message shown, when you quit IRC."
-msgstr ""
-
 #: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:71
-msgid "Active:"
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:117
+msgid "Quit message:"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:73
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:119
+msgid "You may define a Message shown, when you quit IRC."
+msgstr ""
+
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:78
+msgid "Active:"
+msgstr ""
+
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:80
 msgid "Connect to IRC &amp; automatically re-connect"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:77
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:84
 msgid "Trust all certs:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:79
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:86
 msgid ""
 "Disable certificate validation (takes precedence over TrustPKI). INSECURE!"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:83
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:90
 msgid "Automatically detect trusted certificates (Trust the PKI):"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:85
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:92
 msgid ""
 "When disabled, manually whitelist all server fingerprints, even if the "
 "certificate is valid"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:89
 #: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:96
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:103
 msgid "Servers of this IRC network:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:93
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:100
 msgid "One server per line, “host [[+]port] [password]”, + means SSL"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:101
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:108
 msgid "Hostname"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:102
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:109
 #: modules/po/../data/webadmin/tmpl/settings.tmpl:13
 msgid "Port"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:103
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:15
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:110
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:17
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:88
 msgid "SSL"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:104
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:111
 msgid "Password"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:116
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:127
 msgid "SHA-256 fingerprints of trusted SSL certificates of this IRC network:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:120
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:131
 msgid ""
 "When these certificates are encountered, checks for hostname, expiration "
 "date, CA are skipped"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:124
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:135
 msgid "Flood protection:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:127
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:138
 msgid ""
 "You might enable the flood protection. This prevents “excess flood” errors, "
 "which occur, when your IRC bot is command flooded or spammed. After changing "
 "this, reconnect ZNC to server."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:130
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:141
 msgctxt "Flood Protection"
 msgid "Enabled"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:134
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:145
 msgid "Flood protection rate:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:137
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:148
 msgid ""
 "The number of seconds per line. After changing this, reconnect ZNC to server."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:140
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:151
 msgid "{1} seconds per line"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:144
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:155
 msgid "Flood protection burst:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:147
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:158
 msgid ""
 "Defines the number of lines, which can be sent immediately. After changing "
 "this, reconnect ZNC to server."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:150
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:161
 msgid "{1} lines can be sent immediately"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:154
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:165
 msgid "Channel join delay:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:157
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:168
 msgid ""
 "Defines the delay in seconds, until channels are joined after getting "
 "connected."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:160
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:171
 msgid "{1} seconds"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:165
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:176
 msgid "Character encoding used between ZNC and IRC server."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:166
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:177
 msgid "Server encoding:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:176
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:231
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:187
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:248
 msgid "Channels"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:178
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:189
 msgid ""
 "You will be able to add + modify channels here after you created the network."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:185
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:129
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:354
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:196
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:140
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:373
 #: modules/po/../data/webadmin/tmpl/listusers.tmpl:15
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:72
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:75
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:134
 msgid "Add"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:187
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:430
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:237
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:198
+msgid "Index"
+msgstr ""
+
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:199
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:449
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:299
 msgid "Save"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:188
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:228
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:131
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:174
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:176
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:200
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:242
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:146
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:191
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:238
 msgid "Name"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:189
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:201
 msgid "CurModes"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:190
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:202
 msgid "DefModes"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:191
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:203
 msgid "BufferSize"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:192
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:204
 msgid "Options"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:194
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:206
 msgid "← Add a channel (opens in same page)"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:204
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:146
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:216
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:161
 #: modules/po/../data/webadmin/tmpl/listusers.tmpl:27
 msgid "Edit"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:204
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:146
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:53
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:216
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:162
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:54
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:117
 msgid "Del"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:222
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:168
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:236
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:185
 msgid "Modules"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:229
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:175
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:177
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:243
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:192
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:239
 msgid "Arguments"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:230
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:176
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:178
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:244
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:193
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:240
 msgid "Description"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:231
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:177
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:245
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:194
 msgid "Loaded globally"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:232
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:246
 msgid "Loaded by user"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:293
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:307
 msgid "Add Network and return"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:294
+#: modules/po/../data/webadmin/tmpl/add_edit_network.tmpl:308
 msgid "Add Network and continue"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:15
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:19
 msgid "Authentication"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:19
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:23
 msgid "Username:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:29
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:33
 msgid "Please enter a username."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:34
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:38
 msgid "Password:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:36
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:40
 msgid "Please enter a password."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:39
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:43
 msgid "Confirm password:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:41
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:45
 msgid "Please re-type the above password."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:44
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:151
-msgid "Auth Only Via Module:"
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:48
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:213
+msgid "Auth only via module:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:46
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:50
 msgid ""
 "Allow user authentication by external modules only, disabling built-in "
 "password authentication."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:50
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:54
 msgid "Allowed IPs:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:54
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:58
 msgid ""
 "Leave empty to allow connections from all IPs.<br/>Otherwise, one entry per "
 "line, wildcards * and ? are available."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:62
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:66
 msgid "IRC Information"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:64
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:68
 msgid ""
 "Nick, AltNick, Ident, RealName and QuitMsg can be left empty to use default "
 "values."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:82
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:86
 msgid "The Ident is sent to server as username."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:85
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:102
-msgid "Status Prefix:"
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:90
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:164
+msgid "Status prefix:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:87
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:104
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:92
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:166
 msgid "The prefix for the status and module queries."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:105
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:110
 msgid "DCCBindHost:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:122
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:128
 #: modules/po/../data/webadmin/tmpl/listusers.tmpl:17
 #: modules/po/../data/webadmin/tmpl/traffic.tmpl:39
 msgid "Networks"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:132
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:133
+msgid "No networks have been added for you yet."
+msgstr ""
+
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:147
 #: modules/po/../data/webadmin/tmpl/listusers.tmpl:18
 msgid "Clients"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:133
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:148
 msgid "Current Server"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:134
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:149
 msgid "Nick"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:136
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:151
 msgid "← Add a network (opens in same page)"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:160
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:177
 msgid ""
 "You will be able to add + modify networks here after you have cloned the "
 "user."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:162
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:179
 msgid ""
 "You will be able to add + modify networks here after you have created the "
 "user."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:178
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:179
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:195
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:241
 msgid "Loaded by networks"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:237
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:254
 msgid ""
 "These are the default modes ZNC will set when you join an empty channel."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:238
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:244
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:263
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:255
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:261
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:280
 msgid "Empty = use standard value"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:243
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:260
 msgid ""
 "This is the amount of lines that the playback buffer will store for channels "
 "before dropping off the oldest line. The buffers are stored in the memory by "
 "default."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:251
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:268
 msgid "Queries"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:255
-msgid "Max Buffers:"
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:272
+msgid "Max buffers:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:257
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:274
 msgid "Maximum number of query buffers. 0 is unlimited."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:262
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:279
 msgid ""
 "This is the amount of lines that the playback buffer will store for queries "
 "before dropping off the oldest line. The buffers are stored in the memory by "
 "default."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:285
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:302
 msgid "ZNC Behavior"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:286
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:303
 msgid ""
 "Any of the following text boxes can be left empty to use their default value."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:290
-msgid "Timestamp Format:"
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:307
+msgid "Timestamp format:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:292
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:309
 msgid ""
 "The format for the timestamps used in buffers, for example [%H:%M:%S]. This "
 "setting is ignored in new IRC clients, which use server-time. If your client "
 "supports server-time, change timestamp format in client settings instead."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:295
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:312
 msgid "Timezone:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:298
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:315
 msgid "E.g. <code>Europe/Berlin</code>, or <code>GMT-6</code>"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:306
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:323
 msgid "Character encoding used between IRC client and ZNC."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:307
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:324
 msgid "Client encoding:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:312
-msgid "Join Tries:"
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:329
+msgid "Join tries:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:314
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:331
 msgid ""
 "This defines how many times ZNC tries to join a channel, if the first join "
 "failed, e.g. due to channel mode +i/+k or if you are banned."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:317
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:334
 msgid "Join speed:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:319
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:336
 msgid ""
 "How many channels are joined in one JOIN command. 0 is unlimited (default). "
 "Set to small positive value if you get disconnected with “Max SendQ Exceeded”"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:322
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:339
 msgid "Timeout before reconnect:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:324
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:341
 msgid ""
 "How much time ZNC waits (in seconds) until it receives something from "
 "network or declares the connection timeout. This happens after attempts to "
 "ping the peer."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:327
-msgid "Max IRC Networks Number:"
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:344
+msgid "Max IRC networks number:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:329
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:346
 msgid "Maximum number of IRC networks allowed for this user."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:332
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:349
 msgid "Substitutions"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:334
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:342
-msgid "CTCP Replies:"
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:351
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:359
+msgid "CTCP replies:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:338
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:355
 msgid "One reply per line. Example: <code>TIME Buy a watch!</code>"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:339
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:355
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:356
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:374
 msgid "{1} are available"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:341
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:358
 msgid "Empty value means this CTCP request will be ignored"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:347
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:364
 msgid "Request"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:348
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:365
 msgid "Response"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:373
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:90
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:392
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:152
 msgid "Skin:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:377
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:396
 msgid "- Global -"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:379
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:94
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:398
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:156
 msgid "Default"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:383
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:402
 msgid "No other skins found"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:389
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:408
 msgid "Language:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:422
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:441
 msgid "Clone and return"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:423
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:442
 msgid "Clone and continue"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:425
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:444
 msgid "Create and return"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:426
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:445
 msgid "Create and continue"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:432
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:451
 #: modules/po/../data/webadmin/tmpl/listusers.tmpl:28
 msgid "Clone"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:434
+#: modules/po/../data/webadmin/tmpl/add_edit_user.tmpl:453
 msgid "Create"
 msgstr ""
 
@@ -767,6 +778,7 @@ msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/listusers.tmpl:29
 #: modules/po/../data/webadmin/tmpl/settings.tmpl:21
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:92
 msgid "Delete"
 msgstr ""
 
@@ -778,114 +790,133 @@ msgstr ""
 msgid "BindHost"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:16
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:15
 msgid "IPv4"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:17
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:16
 msgid "IPv6"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/settings.tmpl:18
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:89
 msgid "IRC"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/settings.tmpl:19
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:90
 msgid "HTTP"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/settings.tmpl:20
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:91
 msgid "URIPrefix"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:56
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:57
 msgid ""
 "To delete port which you use to access webadmin itself, either connect to "
 "webadmin via another port, or do it in IRC (/znc DelPort)"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:56
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:57
 msgid "Current"
 msgstr ""
 
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:85
+msgid "Path"
+msgstr ""
+
 #: modules/po/../data/webadmin/tmpl/settings.tmpl:86
+msgid "Mode"
+msgstr ""
+
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:87
+msgid "Group"
+msgstr ""
+
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:128
+msgid "Octal number; -1 means do not chmod"
+msgstr ""
+
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:148
 msgid "Settings"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:105
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:167
 msgid "Default for new users only."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:110
-msgid "Maximum Buffer Size:"
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:172
+msgid "Maximum buffer size:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:112
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:174
 msgid "Sets the global Max Buffer Size a user can have."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:117
-msgid "Connect Delay:"
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:179
+msgid "Connect delay:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:119
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:181
 msgid ""
 "The time between connection attempts to IRC servers, in seconds. This "
 "affects the connection between ZNC and the IRC server; not the connection "
 "between your IRC client and ZNC."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:124
-msgid "Server Throttle:"
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:186
+msgid "Server throttle:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:126
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:188
 msgid ""
 "The minimal time between two connect attempts to the same hostname, in "
 "seconds. Some servers refuse your connection if you reconnect too fast."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:131
-msgid "Anonymous Connection Limit per IP:"
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:193
+msgid "Anonymous connection limit per IP:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:133
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:195
 msgid "Limits the number of unidentified connections per IP."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:138
-msgid "Protect Web Sessions:"
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:200
+msgid "Protect web sessions:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:140
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:202
 msgid "Disallow IP changing during each web session"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:145
-msgid "Hide ZNC Version:"
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:207
+msgid "Hide ZNC version:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:147
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:209
 msgid "Hide version number from non-ZNC users"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:153
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:215
 msgid "Allow user authentication by external modules only"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:158
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:220
 msgid "MOTD:"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:162
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:224
 msgid "“Message of the Day”, sent to all ZNC users on connect."
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:170
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:232
 msgid "Global Modules"
 msgstr ""
 
-#: modules/po/../data/webadmin/tmpl/settings.tmpl:180
+#: modules/po/../data/webadmin/tmpl/settings.tmpl:242
 msgid "Loaded by users"
 msgstr ""
 
@@ -898,24 +929,24 @@ msgid "Uptime"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/traffic.tmpl:18
-msgid "Total Users"
+msgid "Total users"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/traffic.tmpl:22
-msgid "Total Networks"
+msgid "Total networks"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/traffic.tmpl:26
 #: modules/po/../data/webadmin/tmpl/traffic.tmpl:43
-msgid "Attached Networks"
+msgid "Attached networks"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/traffic.tmpl:30
-msgid "Total Client Connections"
+msgid "Total client connections"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/traffic.tmpl:34
-msgid "Total IRC Connections"
+msgid "Total IRC connections"
 msgstr ""
 
 #: modules/po/../data/webadmin/tmpl/traffic.tmpl:47
@@ -962,7 +993,7 @@ msgstr ""
 msgid "Network"
 msgstr ""
 
-#: webadmin.cpp:91 webadmin.cpp:1872
+#: webadmin.cpp:91 webadmin.cpp:1981
 msgid "Global Settings"
 msgstr ""
 
@@ -970,231 +1001,280 @@ msgstr ""
 msgid "Your Settings"
 msgstr ""
 
-#: webadmin.cpp:94 webadmin.cpp:1684
+#: webadmin.cpp:94 webadmin.cpp:1777
 msgid "Traffic Info"
 msgstr ""
 
-#: webadmin.cpp:97 webadmin.cpp:1663
+#: webadmin.cpp:97 webadmin.cpp:1756
 msgid "Manage Users"
 msgstr ""
 
-#: webadmin.cpp:188
+#: webadmin.cpp:112
 msgid "Invalid Submission [Username is required]"
 msgstr ""
 
-#: webadmin.cpp:201
+#: webadmin.cpp:125
 msgid "Invalid Submission [Passwords do not match]"
 msgstr ""
 
-#: webadmin.cpp:323
+#: webadmin.cpp:261
 msgid "Timeout can't be less than 30 seconds!"
 msgstr ""
 
-#: webadmin.cpp:407 webadmin.cpp:435 webadmin.cpp:1182 webadmin.cpp:2057
+#: webadmin.cpp:360 webadmin.cpp:388 webadmin.cpp:1210 webadmin.cpp:2184
+#, c++-format
 msgid "Unable to load module [{1}]: {2}"
 msgstr ""
 
-#: webadmin.cpp:412 webadmin.cpp:440
+#: webadmin.cpp:365 webadmin.cpp:393
+#, c++-format
 msgid "Unable to load module [{1}] with arguments [{2}]"
 msgstr ""
 
-#: webadmin.cpp:521 webadmin.cpp:625 webadmin.cpp:650 webadmin.cpp:672
-#: webadmin.cpp:706 webadmin.cpp:1249
+#: webadmin.cpp:471 webadmin.cpp:588 webadmin.cpp:613 webadmin.cpp:635
+#: webadmin.cpp:669 webadmin.cpp:1277
 msgid "No such user"
 msgstr ""
 
-#: webadmin.cpp:534 webadmin.cpp:566 webadmin.cpp:595 webadmin.cpp:611
+#: webadmin.cpp:479 webadmin.cpp:516 webadmin.cpp:849
+msgid "Permission denied"
+msgstr ""
+
+#: webadmin.cpp:492 webadmin.cpp:529 webadmin.cpp:558 webadmin.cpp:574
 msgid "No such user or network"
 msgstr ""
 
-#: webadmin.cpp:576
+#: webadmin.cpp:539
 msgid "No such channel"
 msgstr ""
 
-#: webadmin.cpp:642
+#: webadmin.cpp:605
 msgid "Please don't delete yourself, suicide is not the answer!"
 msgstr ""
 
-#: webadmin.cpp:715 webadmin.cpp:972 webadmin.cpp:1314
+#: webadmin.cpp:678 webadmin.cpp:866 webadmin.cpp:1342
+#, c++-format
 msgid "Edit User [{1}]"
 msgstr ""
 
-#: webadmin.cpp:719 webadmin.cpp:906
+#: webadmin.cpp:682 webadmin.cpp:880
+#, c++-format
 msgid "Edit Network [{1}]"
 msgstr ""
 
-#: webadmin.cpp:729
+#: webadmin.cpp:692
+#, c++-format
 msgid "Edit Channel [{1}] of Network [{2}] of User [{3}]"
 msgstr ""
 
-#: webadmin.cpp:736
+#: webadmin.cpp:699
+#, c++-format
 msgid "Edit Channel [{1}]"
 msgstr ""
 
-#: webadmin.cpp:744
+#: webadmin.cpp:707
+#, c++-format
 msgid "Add Channel to Network [{1}] of User [{2}]"
 msgstr ""
 
-#: webadmin.cpp:749
+#: webadmin.cpp:712
 msgid "Add Channel"
 msgstr ""
 
-#: webadmin.cpp:756 webadmin.cpp:1510
-msgid "Auto Clear Chan Buffer"
+#: webadmin.cpp:719 webadmin.cpp:1564
+msgid "Auto clear chan buffer"
 msgstr ""
 
-#: webadmin.cpp:758
-msgid "Automatically Clear Channel Buffer After Playback"
+#: webadmin.cpp:721
+msgid "Automatically clear channel buffer after playback"
 msgstr ""
 
-#: webadmin.cpp:766
+#: webadmin.cpp:729
 msgid "Detached"
 msgstr ""
 
-#: webadmin.cpp:773
+#: webadmin.cpp:736
 msgid "Enabled"
 msgstr ""
 
-#: webadmin.cpp:797
+#: webadmin.cpp:760
 msgid "Channel name is a required argument"
 msgstr ""
 
-#: webadmin.cpp:806
+#: webadmin.cpp:769
+#, c++-format
 msgid "Channel [{1}] already exists"
 msgstr ""
 
-#: webadmin.cpp:813
+#: webadmin.cpp:776
+#, c++-format
 msgid "Could not add channel [{1}]"
 msgstr ""
 
-#: webadmin.cpp:861
+#: webadmin.cpp:824
 msgid "Channel was added/modified, but config file was not written"
 msgstr ""
 
-#: webadmin.cpp:888
+#: webadmin.cpp:856
 msgid ""
 "Network number limit reached. Ask an admin to increase the limit for you, or "
 "delete unneeded networks from Your Settings."
 msgstr ""
 
-#: webadmin.cpp:903
+#: webadmin.cpp:877
+#, c++-format
 msgid "Edit Network [{1}] of User [{2}]"
 msgstr ""
 
-#: webadmin.cpp:910
+#: webadmin.cpp:884
+#, c++-format
 msgid "Add Network for User [{1}]"
 msgstr ""
 
-#: webadmin.cpp:911
+#: webadmin.cpp:885
 msgid "Add Network"
 msgstr ""
 
-#: webadmin.cpp:1073
+#: webadmin.cpp:1069
 msgid "Network name is a required argument"
 msgstr ""
 
-#: webadmin.cpp:1189 webadmin.cpp:2064
+#: webadmin.cpp:1217 webadmin.cpp:2191
+#, c++-format
 msgid "Unable to reload module [{1}]: {2}"
 msgstr ""
 
-#: webadmin.cpp:1226
+#: webadmin.cpp:1254
 msgid "Network was added/modified, but config file was not written"
 msgstr ""
 
-#: webadmin.cpp:1255
+#: webadmin.cpp:1283
 msgid "That network doesn't exist for this user"
 msgstr ""
 
-#: webadmin.cpp:1272
+#: webadmin.cpp:1300
 msgid "Network was deleted, but config file was not written"
 msgstr ""
 
-#: webadmin.cpp:1286
+#: webadmin.cpp:1314
 msgid "That channel doesn't exist for this network"
 msgstr ""
 
-#: webadmin.cpp:1295
+#: webadmin.cpp:1323
 msgid "Channel was deleted, but config file was not written"
 msgstr ""
 
-#: webadmin.cpp:1323
+#: webadmin.cpp:1351
+#, c++-format
 msgid "Clone User [{1}]"
 msgstr ""
 
-#: webadmin.cpp:1512
+#: webadmin.cpp:1566
 msgid ""
-"Automatically Clear Channel Buffer After Playback (the default value for new "
+"Automatically clear channel buffer after playback (the default value for new "
 "channels)"
 msgstr ""
 
-#: webadmin.cpp:1522
-msgid "Multi Clients"
+#: webadmin.cpp:1576
+msgid "Allow multiple clients"
 msgstr ""
 
-#: webadmin.cpp:1529
-msgid "Append Timestamps"
+#: webadmin.cpp:1583
+msgid "Append timestamps"
 msgstr ""
 
-#: webadmin.cpp:1536
-msgid "Prepend Timestamps"
+#: webadmin.cpp:1590
+msgid "Prepend timestamps"
 msgstr ""
 
-#: webadmin.cpp:1544
+#: webadmin.cpp:1598
 msgid "Deny LoadMod"
 msgstr ""
 
-#: webadmin.cpp:1551
+#: webadmin.cpp:1605
 msgid "Admin (dangerous! may gain shell access)"
 msgstr ""
 
-#: webadmin.cpp:1561
-msgid "Deny SetBindHost"
+#: webadmin.cpp:1615
+msgid "Deny setting BindHost"
 msgstr ""
 
-#: webadmin.cpp:1569
-msgid "Auto Clear Query Buffer"
+#: webadmin.cpp:1622
+msgid "Deny setting Ident"
 msgstr ""
 
-#: webadmin.cpp:1571
-msgid "Automatically Clear Query Buffer After Playback"
+#: webadmin.cpp:1629
+msgid "Deny editing networks/servers"
 msgstr ""
 
-#: webadmin.cpp:1595
+#: webadmin.cpp:1631
+msgid ""
+"Deny adding/deleting networks, setting network name and editing the server "
+"list"
+msgstr ""
+
+#: webadmin.cpp:1638
+msgid "Deny setting RealName"
+msgstr ""
+
+#: webadmin.cpp:1645
+msgid "Deny setting quit message"
+msgstr ""
+
+#: webadmin.cpp:1652
+msgid "Deny setting CTCP replies"
+msgstr ""
+
+#: webadmin.cpp:1654
+msgid "Block customizing CTCP replies for non-admin users"
+msgstr ""
+
+#: webadmin.cpp:1662
+msgid "Auto clear query buffer"
+msgstr ""
+
+#: webadmin.cpp:1664
+msgid "Automatically clear query buffer after playback"
+msgstr ""
+
+#: webadmin.cpp:1688
+#, c++-format
 msgid "Invalid Submission: User {1} already exists"
 msgstr ""
 
-#: webadmin.cpp:1617 webadmin.cpp:1628
+#: webadmin.cpp:1710 webadmin.cpp:1721
+#, c++-format
 msgid "Invalid submission: {1}"
 msgstr ""
 
-#: webadmin.cpp:1623
+#: webadmin.cpp:1716
 msgid "User was added, but config file was not written"
 msgstr ""
 
-#: webadmin.cpp:1634
+#: webadmin.cpp:1727
 msgid "User was edited, but config file was not written"
 msgstr ""
 
-#: webadmin.cpp:1792
-msgid "Choose either IPv4 or IPv6 or both."
-msgstr ""
-
-#: webadmin.cpp:1809
+#: webadmin.cpp:1879
 msgid "Choose either IRC or HTTP or both."
 msgstr ""
 
-#: webadmin.cpp:1822 webadmin.cpp:1858
+#: webadmin.cpp:1905
+msgid "Choose either IPv4 or IPv6 or both."
+msgstr ""
+
+#: webadmin.cpp:1925 webadmin.cpp:1967
 msgid "Port was changed, but config file was not written"
 msgstr ""
 
-#: webadmin.cpp:1848
+#: webadmin.cpp:1954
 msgid "Invalid request."
 msgstr ""
 
-#: webadmin.cpp:1862
+#: webadmin.cpp:1971
 msgid "The specified listener was not found."
 msgstr ""
 
-#: webadmin.cpp:2093
+#: webadmin.cpp:2220
 msgid "Settings were changed, but config file was not written"
 msgstr ""
