@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2004-2020 ZNC, see the NOTICE file for details.
+ * Copyright (C) 2004-2025 ZNC, see the NOTICE file for details.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,19 +16,6 @@
 
 #ifndef ZNC_MESSAGE_H
 #define ZNC_MESSAGE_H
-
-// Remove this after Feb 2016 when Debian 7 is EOL
-#if __cpp_ref_qualifiers >= 200710
-#define ZNC_LVREFQUAL &
-#elif defined(__clang__)
-#define ZNC_LVREFQUAL &
-#elif __GNUC__ > 4 ||                       \
-    __GNUC__ == 4 && (__GNUC_MINOR__ > 8 || \
-                      __GNUC_MINOR__ == 8 && __GNUC_PATCHLEVEL__ >= 1)
-#define ZNC_LVREFQUAL &
-#else
-#define ZNC_LVREFQUAL
-#endif
 
 #ifdef SWIG
 #define ZNC_MSG_DEPRECATED(msg)
@@ -78,8 +65,10 @@ class CMessage {
         Unknown,
         Account,
         Action,
+        Authenticate,
         Away,
         Capability,
+        ChgHost,
         CTCP,
         Error,
         Invite,
@@ -93,10 +82,19 @@ class CMessage {
         Ping,
         Pong,
         Quit,
+        TagMsg,
         Text,
         Topic,
         Wallops,
     };
+    /**
+     * Returns which type of message this is.
+     *
+     * This is mostly about which subclass of CMessage is intended to be used,
+     * but does not map 1:1 to the subclasses. The number is NOT guaranteed to
+     * be the same across ZNC versions. For practical purposes, GetCommand() may
+     * be more useful.
+     */
     Type GetType() const { return m_eType; }
 
     bool Equals(const CMessage& Other) const;
@@ -134,6 +132,7 @@ class CMessage {
      */
     VCString GetParamsSplit(unsigned int uIdx, unsigned int uLen = -1) const;
     void SetParams(const VCString& vsParams);
+    void SetParams(VCString&& vsParams);
 
     /// @deprecated use GetParamsColon() instead.
     CString GetParams(unsigned int uIdx, unsigned int uLen = -1) const
@@ -149,6 +148,7 @@ class CMessage {
     void SetTime(const timeval& ts) { m_time = ts; }
 
     const MCString& GetTags() const { return m_mssTags; }
+    MCString& GetTags() { return m_mssTags; }
     void SetTags(const MCString& mssTags) { m_mssTags = mssTags; }
 
     CString GetTag(const CString& sKey) const;
@@ -161,12 +161,12 @@ class CMessage {
     };
 
     CString ToString(unsigned int uFlags = IncludeAll) const;
-    void Parse(CString sMessage);
+    void Parse(const CString& sMessage);
 
 // Implicit and explicit conversion to a subclass reference.
 #ifndef SWIG
     template <typename M>
-    M& As() ZNC_LVREFQUAL {
+    M& As() & {
         static_assert(std::is_base_of<CMessage, M>{},
                       "Must be subclass of CMessage");
         static_assert(sizeof(M) == sizeof(CMessage),
@@ -175,7 +175,7 @@ class CMessage {
     }
 
     template <typename M>
-    const M& As() const ZNC_LVREFQUAL {
+    const M& As() const& {
         static_assert(std::is_base_of<CMessage, M>{},
                       "Must be subclass of CMessage");
         static_assert(sizeof(M) == sizeof(CMessage),
@@ -185,12 +185,12 @@ class CMessage {
 
     template <typename M, typename = typename std::enable_if<
                               std::is_base_of<CMessage, M>{}>::type>
-    operator M&() ZNC_LVREFQUAL {
+    operator M&() & {
         return As<M>();
     }
     template <typename M, typename = typename std::enable_if<
                               std::is_base_of<CMessage, M>{}>::type>
-    operator const M&() const ZNC_LVREFQUAL {
+    operator const M&() const& {
         return As<M>();
     }
 // REGISTER_ZNC_MESSAGE allows SWIG to instantiate correct .As<> calls.
@@ -249,6 +249,13 @@ class CActionMessage : public CTargetMessage {
     }
 };
 REGISTER_ZNC_MESSAGE(CActionMessage);
+
+class CAuthenticateMessage : public CMessage {
+  public:
+    CString GetText() const { return GetParam(0); }
+    void SetText(const CString& sText) { SetParam(0, sText); }
+};
+REGISTER_ZNC_MESSAGE(CAuthenticateMessage);
 
 class CCTCPMessage : public CTargetMessage {
   public:
@@ -312,6 +319,15 @@ class CKickMessage : public CTargetMessage {
 };
 REGISTER_ZNC_MESSAGE(CKickMessage);
 
+class CInviteMessage : public CMessage {
+  public:
+    CString GetInvitedNick() const { return GetParam(0); }
+    void SetInvitedNick(const CString& sNick) { SetParam(0, sNick); }
+    CString GetChannel() const { return GetParam(1); }
+    void SetChannel(const CString& sChannel) { SetParam(1, sChannel); }
+};
+REGISTER_ZNC_MESSAGE(CInviteMessage);
+
 class CPartMessage : public CTargetMessage {
   public:
     CString GetReason() const { return GetParam(1); }
@@ -345,5 +361,14 @@ class CTopicMessage : public CTargetMessage {
     void SetText(const CString& sText) { SetTopic(sText); }
 };
 REGISTER_ZNC_MESSAGE(CTopicMessage);
+
+class CChgHostMessage : public CMessage {
+  public:
+    CString GetNewIdent() const { return GetParam(0); }
+    void SetNewIdent(const CString& sIdent) { SetParam(0, sIdent); }
+    CString GetNewHost() const { return GetParam(1); }
+    void SetNewHost(const CString& sHost) { SetParam(1, sHost); }
+};
+REGISTER_ZNC_MESSAGE(CChgHostMessage);
 
 #endif  // !ZNC_MESSAGE_H

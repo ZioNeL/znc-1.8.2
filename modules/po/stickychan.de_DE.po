@@ -6,8 +6,8 @@ msgstr ""
 "X-Crowdin-Project: znc-bouncer\n"
 "X-Crowdin-Project-ID: 289533\n"
 "X-Crowdin-Language: de\n"
-"X-Crowdin-File: /1.8.x/modules/po/stickychan.pot\n"
-"X-Crowdin-File-ID: 394\n"
+"X-Crowdin-File: /1.10.x/modules/po/stickychan.pot\n"
+"X-Crowdin-File-ID: 618\n"
 "Project-Id-Version: znc-bouncer\n"
 "Language-Team: German\n"
 "Language: de_DE\n"
@@ -53,6 +53,7 @@ msgid "Usage: Stick <#channel> [key]"
 msgstr "Benutzung: Stick <#channel> [key]"
 
 #: stickychan.cpp:79
+#, c++-format
 msgid "Stuck {1}"
 msgstr "{1} angepinnt"
 
@@ -61,6 +62,7 @@ msgid "Usage: Unstick <#channel>"
 msgstr "Benutzung: Unstick <#channel>"
 
 #: stickychan.cpp:89
+#, c++-format
 msgid "Unstuck {1}"
 msgstr "{1} ungepinnt"
 
@@ -69,6 +71,7 @@ msgid " -- End of List"
 msgstr " -- Ende der Liste"
 
 #: stickychan.cpp:115
+#, c++-format
 msgid "Could not join {1} (# prefix missing?)"
 msgstr "Konnte {1} nicht beitreten (# Präfix fehlt?)"
 
@@ -89,6 +92,7 @@ msgid "Channel stopped being sticky!"
 msgstr "Kanal ist nicht mehr angepinnt!"
 
 #: stickychan.cpp:209
+#, c++-format
 msgid ""
 "Channel {1} cannot be joined, it is an illegal channel name. Unsticking."
 msgstr ""

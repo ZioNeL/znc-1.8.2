@@ -6,25 +6,28 @@ msgstr ""
 "X-Crowdin-Project: znc-bouncer\n"
 "X-Crowdin-Project-ID: 289533\n"
 "X-Crowdin-Language: pt-BR\n"
-"X-Crowdin-File: /1.8.x/modules/po/alias.pot\n"
-"X-Crowdin-File-ID: 292\n"
+"X-Crowdin-File: /1.10.x/modules/po/alias.pot\n"
+"X-Crowdin-File-ID: 560\n"
 "Project-Id-Version: znc-bouncer\n"
 "Language-Team: Portuguese, Brazilian\n"
 "Language: pt_BR\n"
 
 #: alias.cpp:141
+#, c++-format
 msgid "missing required parameter: {1}"
 msgstr "parâmetro requirido faltando: {1}"
 
 #: alias.cpp:201
+#, c++-format
 msgid "Created alias: {1}"
-msgstr ""
+msgstr "Alias criado: {1}"
 
 #: alias.cpp:203
 msgid "Alias already exists."
 msgstr ""
 
 #: alias.cpp:210
+#, c++-format
 msgid "Deleted alias: {1}"
 msgstr ""
 
@@ -46,6 +49,7 @@ msgid "There are no aliases."
 msgstr ""
 
 #: alias.cpp:289
+#, c++-format
 msgid "The following aliases exist: {1}"
 msgstr ""
 
@@ -55,10 +59,12 @@ msgid ", "
 msgstr ", "
 
 #: alias.cpp:324
+#, c++-format
 msgid "Actions for alias {1}:"
 msgstr ""
 
 #: alias.cpp:331
+#, c++-format
 msgid "End of actions for alias {1}."
 msgstr ""
 

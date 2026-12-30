@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2004-2020 ZNC, see the NOTICE file for details.
+ * Copyright (C) 2004-2025 ZNC, see the NOTICE file for details.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,6 +25,7 @@
 #include <znc/main.h>
 #include <znc/Translation.h>
 #include <functional>
+#include <memory>
 #include <set>
 #include <queue>
 #include <sys/time.h>
@@ -165,6 +166,19 @@ class CModule;
 class CFPTimer;
 class CSockManager;
 // !Forward Declarations
+
+class CCapability {
+  public:
+    virtual ~CCapability() = default;
+    virtual void OnServerChangedSupport(CIRCNetwork* pNetwork, bool bState) {}
+    virtual void OnClientChangedSupport(CClient* pClient, bool bState) {}
+
+    CModule* GetModule() { return m_pModule; }
+    void SetModule(CModule* p) { m_pModule = p; }
+
+  protected:
+    CModule* m_pModule = nullptr;
+};
 
 class CTimer : public CCron {
   public:
@@ -451,6 +465,9 @@ class CModule {
     void SetNetwork(CIRCNetwork* pNetwork);
     void SetClient(CClient* pClient);
 
+    /** True if the module can be safely unloaded. */
+    bool IsCallStackEmpty() const;
+
     /** This function throws CModule::UNLOAD which causes this module to be unloaded.
      */
     void Unload() { throw UNLOAD; }
@@ -521,9 +538,11 @@ class CModule {
      *  @return The List.
      */
     virtual VWebSubPages& GetSubPages() { return m_vSubPages; }
+  private:
     /** Using this hook, module can embed web stuff directly to different places.
-     *  This method is called whenever embededded modules I/O happens.
+     *  This method is called whenever embedded modules I/O happens.
      *  Name of used .tmpl file (if any) is up to caller.
+     *  Callers call it via `DoEmbeddedWebRequest()`.
      *  @param WebSock Socket for web connection, don't do bad things with it.
      *  @param sPageName Describes the place where web stuff is embedded to.
      *  @param Tmpl Template. Depending on context, you can do various stuff with it.
@@ -533,6 +552,9 @@ class CModule {
     virtual bool OnEmbeddedWebRequest(CWebSock& WebSock,
                                       const CString& sPageName,
                                       CTemplate& Tmpl);
+  public:
+    bool DoEmbeddedWebRequest(CWebSock& WebSock, const CString& sPageName,
+                              CTemplate& Tmpl);
 
     /** Called just before znc.conf is rehashed */
     virtual void OnPreRehash();
@@ -737,11 +759,19 @@ class CModule {
     virtual void OnPart(const CNick& Nick, CChan& Channel,
                         const CString& sMessage);
 
-    /** Called when user is invited into a channel
+    /** Called when a user is invited to a channel.
+     *  That includes the case of `invite-notify`.
+     *  @since 1.10.0
+     *  @param Message The message.
+     */
+    virtual EModRet OnInviteMessage(CInviteMessage& Message);
+    /** Called when user is invited into a channel.
+     *  @note even in case of `invite-notify` this is only called for "you"
+     *  being invited, as this function has no way to tell you whom is
+     *  invited instead.
      *  @param Nick The nick who invited you.
      *  @param sChan The channel the user got invited into
      *  @return See CModule::EModRet.
-     *  @todo Add OnInviteMessage() hook
      */
     virtual EModRet OnInvite(const CNick& Nick, const CString& sChan);
 
@@ -998,13 +1028,28 @@ class CModule {
     virtual EModRet OnTopic(CNick& Nick, CChan& Channel, CString& sTopic);
 
     /** Called for every CAP received via CAP LS from server.
+     *  If you need to also advertise the cap to clients, use
+     *  AddServerDependentCapability() instead.
      *  @param sCap capability supported by server.
      *  @return true if your module supports this CAP and
      *          needs to turn it on with CAP REQ.
      */
     virtual bool OnServerCapAvailable(const CString& sCap);
+    /** Called for every CAP received via CAP LS from server.
+     *  By default just calls OnServerCapAvailable() without sValue, so
+     *  overriding one of the two is enough.
+     *  If you need to also advertise the cap to clients, use
+     *  AddServerDependentCapability() instead.
+     *  @param sCap capability name supported by server.
+     *  @param sValue value.
+     *  @return true if your module supports this CAP and
+     *          needs to turn it on with CAP REQ.
+     */
+    virtual bool OnServerCap302Available(const CString& sCap, const CString& sValue);
     /** Called for every CAP accepted or rejected by server
      *  (with CAP ACK or CAP NAK after our CAP REQ).
+     *  If you need to also advertise the cap to clients, use
+     *  AddServerDependentCapability() instead.
      *  @param sCap capability accepted/rejected by server.
      *  @param bSuccess true if capability was accepted, false if rejected.
      */
@@ -1049,6 +1094,25 @@ class CModule {
     virtual EModRet OnSendToIRCMessage(CMessage& Message);
     /// @deprecated Use OnSendToIRCMessage() instead.
     virtual EModRet OnSendToIRC(CString& sLine);
+
+    /** This module hook is called when a user sends a TAGMSG message.
+     *  @since 1.10.0
+     *  @param Message The message which was sent.
+     *  @return See CModule::EModRet.
+     */
+    virtual EModRet OnUserTagMessage(CTargetMessage& Message);
+    /** Called when we receive a channel TAGMSG message <em>from IRC</em>.
+     *  @since 1.10.0
+     *  @param Message The channel message.
+     *  @return See CModule::EModRet.
+     */
+    virtual EModRet OnChanTagMessage(CTargetMessage& Message);
+    /** Called when we receive a private TAGMSG message <em>from IRC</em>.
+     *  @since 1.10.0
+     *  @param Message The message.
+     *  @return See CModule::EModRet.
+     */
+    virtual EModRet OnPrivTagMessage(CTargetMessage& Message);
 
     ModHandle GetDLL() { return m_pDLL; }
 
@@ -1283,8 +1347,32 @@ class CModule {
     virtual EModRet OnUnknownUserRaw(CClient* pClient, CString& sLine);
     virtual EModRet OnUnknownUserRawMessage(CMessage& Message);
 
+    /** Called after login, and also during JumpNetwork. */
+    virtual void OnClientAttached();
+    /** Called upon disconnect, and also during JumpNetwork. */
+    virtual void OnClientDetached();
+
+#ifndef SWIG
+    /** Simple API to support client capabilities which depend on server to support that capability.
+     *  It is built on top of other CAP related API, but removes boilerplate,
+     *  and handles some tricky cases related to cap-notify and JumpNetwork. To
+     *  use, create a subclass of CCapability, and pass to this function; it
+     *  will automatically set the module pointer, then call the callbacks to
+     *  notify you when server and client accepted support of the capability, or
+     *  stopped supporting it. Note that it's not a strict toggle: e.g.
+     *  sometimes client will disable the cap even when it was already disabled
+     *  for that client.
+     *  For perl and python modules, this function accepts 3 parameters:
+     *  name, server callback, client callback; signatures of the callbacks are
+     *  the same as of the virtual functions you'd implement in C++.
+     */
+    void AddServerDependentCapability(const CString& sName, std::unique_ptr<CCapability> pCap);
+#endif
+
     /** Called when a client told us CAP LS. Use ssCaps.insert("cap-name")
      *  for announcing capabilities which your module supports.
+     *  If you need to adverite the cap to clients only when it's also supported
+     *  by the server, use AddServerDependentCapability() instead.
      *  @param pClient The client which requested the list.
      *  @param ssCaps set of caps which will be sent to client.
      */
@@ -1298,6 +1386,8 @@ class CModule {
     virtual bool IsClientCapSupported(CClient* pClient, const CString& sCap,
                                       bool bState);
     /** Called when we actually need to turn a capability on or off for a client.
+     *  If you need to adverite the cap to clients only when it's also supported
+     *  by the server, use AddServerDependentCapability() instead.
      *  If implementing a custom capability, make sure to call
      *  pClient->SetTagSupport("tag-name", bState) for each tag that the
      *  capability provides.
@@ -1308,6 +1398,47 @@ class CModule {
      */
     virtual void OnClientCapRequest(CClient* pClient, const CString& sCap,
                                     bool bState);
+
+    /** Called when a client requests SASL authentication. Use ssMechanisms.insert("MECHANISM")
+     *  for announcing SASL mechanisms which your module supports.
+     *  @param ssMechanisms The set of supported SASL mechanisms to append to.
+     *  @since 1.10.0
+     */
+    virtual void OnClientGetSASLMechanisms(SCString& ssMechanisms);
+    /** Called when a client has selected a SASL mechanism for SASL authentication.
+     *  If implementing a SASL authentication mechanism, set sResponse to
+     * specify an initial challenge message to send to the client. Otherwise, an
+     * empty response will be sent. To avoid sending any immediate response,
+     * return HALT; in that case the module should schedule calling
+     * GetClient()->SendSASLChallenge() with the initial response: in IRC SASL,
+     * server always responds first.
+     * @param sMechanism The SASL mechanism selected by the client.
+     * @param sResponse The optional value of an initial SASL challenge message
+     * to send to the client.
+     * @since 1.10.0
+     */
+    virtual EModRet OnClientSASLServerInitialChallenge(
+        const CString& sMechanism, CString& sResponse);
+    /** Called when a client is sending us a SASL message after the mechanism was selected.
+     *  If implementing a SASL authentication mechanism, check the passed
+     * credentials, then either request more data by sending a challenge in
+     * GetClient()->SendSASLChallenge(), or reject authentication by calling
+     * GetClient()->RefuseSASLLogin(), or accept it by calling
+     * GetClient()->AcceptSASLLogin().
+     * At some point before accepting the login, you should call
+     * GetClient()->ParseUser(authz-id) to let it know the network name to
+     * attach to and the client id.
+     * @param sMechanism The SASL mechanism selected by the client.
+     * @param sMessage The SASL opaque value/credentials sent by the client,
+     * after debase64ing and concatenating if it was split.
+     * @since 1.10.0
+     */
+    virtual EModRet OnClientSASLAuthenticate(const CString& sMechanism,
+                                             const CString& sMessage);
+    /** Called when a client sent '*' to abort SASL, or aborted it for another reason.
+     *  @since 1.10.0
+     */
+    virtual void OnClientSASLAborted();
 
     /** Called when a module is going to be loaded.
      *  @param sModName name of the module.
@@ -1359,6 +1490,26 @@ class CModule {
                             const CString& sContext = "") const;
 #endif
 
+    // Default implementations of several callbacks to make
+    // AddServerDependentCapability work in modpython/modperl.
+    // Don't worry about existence of these functions.
+    bool InternalServerDependentCapsOnServerCap302Available(
+        const CString& sCap, const CString& sValue);
+    void InternalServerDependentCapsOnServerCapResult(const CString& sCap,
+                                                      bool bSuccess);
+    void InternalServerDependentCapsOnClientCapLs(CClient* pClient,
+                                                  SCString& ssCaps);
+    bool InternalServerDependentCapsIsClientCapSupported(CClient* pClient,
+                                                         const CString& sCap,
+                                                         bool bState);
+    void InternalServerDependentCapsOnClientCapRequest(CClient* pClient,
+                                                       const CString& sCap,
+                                                       bool bState);
+    void InternalServerDependentCapsOnClientAttached();
+    void InternalServerDependentCapsOnClientDetached();
+    void InternalServerDependentCapsOnIRCConnected();
+    void InternalServerDependentCapsOnIRCDisconnected();
+
   protected:
     CModInfo::EModuleType m_eType;
     CString m_sDescription;
@@ -1378,12 +1529,16 @@ class CModule {
     CString m_sArgs;
     CString m_sModPath;
     CTranslationDomainRefHolder m_Translation;
+    std::map<CString, std::unique_ptr<CCapability>> m_mServerDependentCaps;
 
   private:
     MCString
         m_mssRegistry;  //!< way to save name/value pairs. Note there is no encryption involved in this
     VWebSubPages m_vSubPages;
     std::map<CString, CModCommand> m_mCommands;
+    int m_iCallStackDepth = 0;
+
+    friend struct CModCallProtector;
 };
 
 class CModules : public std::vector<CModule*>, private CCoreTranslationMixin {
@@ -1474,6 +1629,7 @@ class CModules : public std::vector<CModule*>, private CCoreTranslationMixin {
     bool OnPart(const CNick& Nick, CChan& Channel, const CString& sMessage);
     bool OnPartMessage(CPartMessage& Message);
     bool OnInvite(const CNick& Nick, const CString& sChan);
+    bool OnInviteMessage(CInviteMessage& Message);
 
     bool OnChanBufferStarting(CChan& Chan, CClient& Client);
     bool OnChanBufferEnding(CChan& Chan, CClient& Client);
@@ -1511,6 +1667,9 @@ class CModules : public std::vector<CModule*>, private CCoreTranslationMixin {
     bool OnUserTopicRequest(CString& sChannel);
     bool OnUserQuit(CString& sMessage);
     bool OnUserQuitMessage(CQuitMessage& Message);
+    bool OnUserTagMessage(CTargetMessage& Message);
+    bool OnChanTagMessage(CTargetMessage& Message);
+    bool OnPrivTagMessage(CTargetMessage& Message);
 
     bool OnCTCPReply(CNick& Nick, CString& sMessage);
     bool OnCTCPReplyMessage(CCTCPMessage& Message);
@@ -1541,8 +1700,10 @@ class CModules : public std::vector<CModule*>, private CCoreTranslationMixin {
     bool OnSendToClientMessage(CMessage& Message);
     bool OnSendToIRC(CString& sLine);
     bool OnSendToIRCMessage(CMessage& Message);
+    bool OnClientAttached();
+    bool OnClientDetached();
 
-    bool OnServerCapAvailable(const CString& sCap);
+    bool OnServerCapAvailable(const CString& sCap, const CString& sValue);
     bool OnServerCapResult(const CString& sCap, bool bSuccess);
 
     CModule* FindModule(const CString& sModule) const;
@@ -1587,6 +1748,14 @@ class CModules : public std::vector<CModule*>, private CCoreTranslationMixin {
     bool IsClientCapSupported(CClient* pClient, const CString& sCap,
                               bool bState);
     bool OnClientCapRequest(CClient* pClient, const CString& sCap, bool bState);
+
+    bool OnClientGetSASLMechanisms(SCString& ssMechanisms);
+    bool OnClientSASLAborted();
+    bool OnClientSASLServerInitialChallenge(const CString& sMechanism,
+                                            CString& sResponse);
+    bool OnClientSASLAuthenticate(const CString& sMechanism,
+                                  const CString& sBuffer);
+
     bool OnModuleLoading(const CString& sModName, const CString& sArgs,
                          CModInfo::EModuleType eType, bool& bSuccess,
                          CString& sRetMsg);
@@ -1607,5 +1776,63 @@ class CModules : public std::vector<CModule*>, private CCoreTranslationMixin {
     CIRCNetwork* m_pNetwork;
     CClient* m_pClient;
 };
+
+struct CModCallProtector {
+    explicit CModCallProtector(CModule& pMod) : m_pMod(&pMod) {
+        pMod.m_iCallStackDepth++;
+    }
+    ~CModCallProtector() { m_pMod->m_iCallStackDepth--; }
+
+    CModule* m_pMod;
+};
+
+#ifndef SWIG
+template <typename T, T* (CModule::*Getter)() const, void (CModule::*Setter)(T*)>
+struct CTemporaryModField {
+    CTemporaryModField(CModule& pMod, T* pValue) {
+        m_pMod = &pMod;
+        m_pOldT = (pMod.*Getter)();
+        if (pValue) {
+            (pMod.*Setter)(pValue);
+        }
+    }
+
+    ~CTemporaryModField() { (m_pMod->*Setter)(m_pOldT); }
+
+    CModule* m_pMod;
+    T* m_pOldT;
+};
+
+using CTemporaryModClient =
+    CTemporaryModField<CClient, &CModule::GetClient, &CModule::SetClient>;
+using CTemporaryModNetwork =
+    CTemporaryModField<CIRCNetwork, &CModule::GetNetwork, &CModule::SetNetwork>;
+using CTemporaryModUser =
+    CTemporaryModField<CUser, &CModule::GetUser, &CModule::SetUser>;
+
+// Same as above, but for plural CModules
+template <typename T, T* (CModules::*Getter)() const, void (CModules::*Setter)(T*)>
+struct CTemporaryModsField {
+    CTemporaryModsField(CModules& pMods, T* pValue) {
+        m_pMods = &pMods;
+        m_pOldT = (pMods.*Getter)();
+        if (pValue) {
+            (pMods.*Setter)(pValue);
+        }
+    }
+
+    ~CTemporaryModsField() { (m_pMods->*Setter)(m_pOldT); }
+
+    CModules* m_pMods;
+    T* m_pOldT;
+};
+
+using CTemporaryModsClient =
+    CTemporaryModsField<CClient, &CModules::GetClient, &CModules::SetClient>;
+using CTemporaryModsNetwork =
+    CTemporaryModsField<CIRCNetwork, &CModules::GetNetwork, &CModules::SetNetwork>;
+using CTemporaryModsUser =
+    CTemporaryModsField<CUser, &CModules::GetUser, &CModules::SetUser>;
+#endif
 
 #endif  // !ZNC_MODULES_H

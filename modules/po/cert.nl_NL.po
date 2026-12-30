@@ -6,8 +6,8 @@ msgstr ""
 "X-Crowdin-Project: znc-bouncer\n"
 "X-Crowdin-Project-ID: 289533\n"
 "X-Crowdin-Language: nl\n"
-"X-Crowdin-File: /1.8.x/modules/po/cert.pot\n"
-"X-Crowdin-File-ID: 322\n"
+"X-Crowdin-File: /1.10.x/modules/po/cert.pot\n"
+"X-Crowdin-File-ID: 630\n"
 "Project-Id-Version: znc-bouncer\n"
 "Language-Team: Dutch\n"
 "Language: nl_NL\n"
@@ -53,6 +53,7 @@ msgstr ""
 "verwijderen van het PEM bestand."
 
 #: cert.cpp:38
+#, c++-format
 msgid "You have a certificate in {1}"
 msgstr "Je hebt een certificaat in {1}"
 
@@ -65,8 +66,9 @@ msgstr ""
 "voegen"
 
 #: cert.cpp:44
-msgid "Alternatively you can either place one at {1}"
-msgstr "In plaats daarvan kan je deze ook plaatsen in {1}"
+#, c++-format
+msgid "Alternatively you can place one at {1}"
+msgstr ""
 
 #: cert.cpp:52
 msgid "Delete the current certificate"

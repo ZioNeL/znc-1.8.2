@@ -8,8 +8,8 @@ msgstr ""
 "X-Crowdin-Project: znc-bouncer\n"
 "X-Crowdin-Project-ID: 289533\n"
 "X-Crowdin-Language: ru\n"
-"X-Crowdin-File: /1.8.x/modules/po/autovoice.pot\n"
-"X-Crowdin-File-ID: 304\n"
+"X-Crowdin-File: /1.10.x/modules/po/autovoice.pot\n"
+"X-Crowdin-File-ID: 570\n"
 "Project-Id-Version: znc-bouncer\n"
 "Language-Team: Russian\n"
 "Language: ru_RU\n"
@@ -79,6 +79,7 @@ msgid "No such user"
 msgstr ""
 
 #: autovoice.cpp:275
+#, c++-format
 msgid "Channel(s) added to user {1}"
 msgstr ""
 
@@ -87,10 +88,12 @@ msgid "Usage: DelChans <user> <channel> [channel] ..."
 msgstr ""
 
 #: autovoice.cpp:298
+#, c++-format
 msgid "Channel(s) Removed from user {1}"
 msgstr ""
 
 #: autovoice.cpp:335
+#, c++-format
 msgid "User {1} removed"
 msgstr ""
 
@@ -99,6 +102,7 @@ msgid "That user already exists"
 msgstr ""
 
 #: autovoice.cpp:347
+#, c++-format
 msgid "User {1} added with hostmask {2}"
 msgstr ""
 

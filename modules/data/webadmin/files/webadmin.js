@@ -106,9 +106,11 @@ function serverlist_init($) {
 			var pass = $(".servers_row_pass", $(this)).val();
 			if (host.length == 0) return;
 			text += host;
-			text += " ";
-			if (ssl) text += "+";
-			text += port;
+			if (!host.startsWith("unix:")) {
+				text += " ";
+				if (ssl) text += "+";
+				text += port;
+			}
 			text += " ";
 			text += pass;
 			text += "\n";
@@ -121,19 +123,52 @@ function serverlist_init($) {
 			row.remove();
 			serialize();
 		}
-		row.append(
-			$("<td/>").append($("<input/>").attr({"type":"text"})
-				.addClass("servers_row_host").val(host)),
-			$("<td/>").append($("<input/>").attr({"type":"number"})
-				.addClass("servers_row_port").val(port)),
-			$("<td/>").append($("<input/>").attr({"type":"checkbox"})
-				.addClass("servers_row_ssl").prop("checked", ssl)),
-			$("<td/>").append($("<input/>").attr({"type":"text"})
-				.addClass("servers_row_pass").val(pass)),
-			$("<td/>").append($("<input/>").attr({"type":"button"})
-				.val("X").click(delete_row))
-		);
+		if (NetworkEdit) {
+			var disable = host.startsWith("unix:") && !EditUnixSockets;
+			row.append(
+				$("<td/>").append($("<input/>").attr({"type":"text","disabled":disable})
+					.addClass("servers_row_host").val(host)),
+				$("<td/>").append($("<input/>").attr({"type":"number","disabled":disable})
+					.addClass("servers_row_port").val(port)),
+				$("<td/>").append($("<input/>").attr({"type":"checkbox","disabled":disable})
+					.addClass("servers_row_ssl").prop("checked", ssl)),
+				$("<td/>").append($("<input/>").attr({"type":"text","disabled":disable})
+					.addClass("servers_row_pass").val(pass)),
+				$("<td/>").append($("<input/>").attr({"type":"button"})
+					.val("X").click(delete_row))
+			);
+		} else {
+			row.append(
+				$("<td/>").append($("<input/>").attr({"type":"text","disabled":true})
+						.addClass("servers_row_host").val(host)),
+				$("<td/>").append($("<input/>").attr({"type":"number","disabled":true})
+						.addClass("servers_row_port").val(port)),
+				$("<td/>").append($("<input/>").attr({"type":"checkbox","disabled":true})
+						.addClass("servers_row_ssl").prop("checked", ssl)),
+				$("<td/>").append($("<input/>").attr({"type":"text","disabled":true})
+						.addClass("servers_row_pass").val(pass))
+			);
+		}
 		$("input", row).change(serialize);
+		$("input.servers_row_host", row).change(function (ev) {
+			var host = ev.target.value;
+			if (host.startsWith("unix:")) {
+				$("input.servers_row_ssl", row)[0].checked = host.startsWith("unix:ssl:");
+			}
+		});
+		$("input.servers_row_ssl", row).change(function (ev) {
+			var host = $("input.servers_row_host", row).val();
+			if (host.startsWith("unix:")) {
+				if (ev.target.checked != host.startsWith("unix:ssl:")) {
+					if (host.startsWith("unix:ssl:")) {
+						host = host.substr(9);
+					} else {
+						host = host.substr(5);
+					}
+					$("input.servers_row_host", row).val("unix:" + (ev.target.checked ? "ssl:" : "") + host);
+				}
+			}
+		});
 		$("#servers_tbody").append(row);
 	}
 
@@ -144,14 +179,20 @@ function serverlist_init($) {
 			if (line.length == 0) return;
 			line = line.split(" ");
 			var host = line[0];
-			var port = line[1] || "6667";
-			var pass = line[2] || "";
-			var ssl;
-			if (port.match(/^\+/)) {
-				ssl = true;
-				port = port.substr(1);
+			var unix = host.startsWith("unix:");
+			var port = "0";
+			var pass = line[unix ? 1 : 2] || "";
+			var ssl = false;
+			if (unix) {
+				if (host.startsWith("unix:ssl:")) {
+					ssl = true;
+				}
 			} else {
-				ssl = false;
+				port = line[1] || "6667";
+				if (port.match(/^\+/)) {
+					ssl = true;
+					port = port.substr(1);
+				}
 			}
 			add_row(host, port, ssl, pass);
 		});
@@ -163,6 +204,31 @@ function serverlist_init($) {
 		$("#servers_plain").hide();
 		$("#servers_js").show();
 	})();
+}
+
+function channellist_init($) {
+    function update_rows() {
+        $("#channels > tr").each(function(i) {
+            $(this).toggleClass("evenrow", i % 2 === 1).toggleClass("oddrow", i % 2 === 0);
+            $(this).find(".channel_index").val(i + 1);
+        });
+    }
+    $("#channels").sortable({
+        axis: "y",
+        update: update_rows
+    });
+    $(".channel_index").change(function() {
+        var src = $(this).closest("tr").detach();
+        var rows = $("#channels > tr");
+        var dst = rows[this.value - 1];
+
+        if (dst)
+            src.insertBefore(dst);
+        else
+            src.insertAfter(rows.last());
+
+        update_rows();
+    });
 }
 
 function ctcpreplies_init($) {
@@ -185,16 +251,27 @@ function ctcpreplies_init($) {
 			row.remove();
 			serialize();
 		}
-		row.append(
-			$("<td/>").append($("<input/>").val(request)
-				.addClass("ctcpreplies_row_request")
-				.attr({"type":"text","list":"ctcpreplies_list"})),
-			$("<td/>").append($("<input/>").val(response)
-				.addClass("ctcpreplies_row_response")
-				.attr({"type":"text","placeholder":$("#ctcpreplies_js").data("placeholder")})),
-			$("<td/>").append($("<input/>").val("X")
-				.attr({"type":"button"}).click(delete_row))
-		);
+		if (CTCPEdit) {
+			row.append(
+				$("<td/>").append($("<input/>").val(request)
+					.addClass("ctcpreplies_row_request")
+					.attr({"type":"text","list":"ctcpreplies_list"})),
+				$("<td/>").append($("<input/>").val(response)
+					.addClass("ctcpreplies_row_response")
+					.attr({"type":"text","placeholder":$("#ctcpreplies_js").data("placeholder")})),
+				$("<td/>").append($("<input/>").val("X")
+					.attr({"type":"button"}).click(delete_row))
+			);
+		} else {
+			row.append(
+				$("<td/>").append($("<input/>").val(request)
+					.addClass("ctcpreplies_row_request")
+					.attr({"type":"text","list":"ctcpreplies_list","disabled":true})),
+				$("<td/>").append($("<input/>").val(response)
+					.addClass("ctcpreplies_row_response")
+					.attr({"type":"text","placeholder":$("#ctcpreplies_js").data("placeholder"),"disabled":true})),
+			);
+		}
 		$("input", row).change(serialize);
 		$("#ctcpreplies_tbody").append(row);
 	}

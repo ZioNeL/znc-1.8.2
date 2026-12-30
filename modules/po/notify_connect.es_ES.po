@@ -6,8 +6,8 @@ msgstr ""
 "X-Crowdin-Project: znc-bouncer\n"
 "X-Crowdin-Project-ID: 289533\n"
 "X-Crowdin-Language: es-ES\n"
-"X-Crowdin-File: /1.8.x/modules/po/notify_connect.pot\n"
-"X-Crowdin-File-ID: 370\n"
+"X-Crowdin-File: /1.10.x/modules/po/notify_connect.pot\n"
+"X-Crowdin-File-ID: 582\n"
 "Project-Id-Version: znc-bouncer\n"
 "Language-Team: Spanish\n"
 "Language: es_ES\n"
@@ -21,6 +21,7 @@ msgid "detached"
 msgstr "separado"
 
 #: notify_connect.cpp:41
+#, c++-format
 msgid "{1} {2} from {3}"
 msgstr "{1} {2} desde {3}"
 

@@ -1,5 +1,5 @@
 #
-# Copyright (C) 2004-2020 ZNC, see the NOTICE file for details.
+# Copyright (C) 2004-2025 ZNC, see the NOTICE file for details.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -29,6 +29,17 @@ if(APPLE)
 endif()
 
 if(SWIG_FOUND)
+	set(SWIG_VERSION_HEADER "${CMAKE_CURRENT_BINARY_DIR}/swig_version.h")
+
+	add_custom_command(
+	    OUTPUT "${SWIG_VERSION_HEADER}"
+	    COMMAND ${CMAKE_COMMAND}
+	            -DSWIG_EXECUTABLE=${SWIG_EXECUTABLE}
+	            -DSWIG_VERSION_HEADER=${SWIG_VERSION_HEADER}
+	            -P "${CMAKE_CURRENT_SOURCE_DIR}/generate_swig_version.cmake"
+	    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/generate_swig_version.cmake"
+	)
+
 	add_custom_command(
 		OUTPUT "pyfunctions.cpp"
 		COMMAND "${PERL_EXECUTABLE}"
@@ -36,7 +47,7 @@ if(SWIG_FOUND)
 		"${CMAKE_CURRENT_SOURCE_DIR}/functions.in"
 		"pyfunctions.cpp"
 		VERBATIM
-		DEPENDS codegen.pl functions.in)
+		DEPENDS codegen.pl functions.in "${SWIG_VERSION_HEADER}")
 
 	add_custom_command(
 		OUTPUT "swigpyrun.h"
@@ -50,7 +61,6 @@ if(SWIG_FOUND)
 		"-I${PROJECT_BINARY_DIR}/include"
 		"-I${PROJECT_SOURCE_DIR}/include"
 		"-I${CMAKE_CURRENT_SOURCE_DIR}/.."
-		-DZNC_EXPORT_LIB_EXPORT
 		-outdir "${CMAKE_CURRENT_BINARY_DIR}"
 		-o "${CMAKE_CURRENT_BINARY_DIR}/modpython_biglib.cpp"
 		"${CMAKE_CURRENT_SOURCE_DIR}/modpython.i"
@@ -76,7 +86,7 @@ target_include_directories(modpython_lib PRIVATE
 	"${CMAKE_CURRENT_BINARY_DIR}/.."
 	"${CMAKE_CURRENT_SOURCE_DIR}/.."
 	${Python3_INCLUDE_DIRS})
-target_link_libraries(modpython_lib ${znc_link} ${Python3_LDFLAGS})
+target_link_libraries(modpython_lib ZNC ${Python3_LDFLAGS})
 set_target_properties(modpython_lib PROPERTIES
 	PREFIX "_"
 	OUTPUT_NAME "znc_core"
@@ -99,7 +109,7 @@ endfunction()
 add_custom_target(modpython_dist
 	COMMAND "${CMAKE_COMMAND}" -E tar cz
 	"${CMAKE_CURRENT_SOURCE_DIR}/generated.tar.gz"
-	"swigpyrun.h" "znc_core.py" "modpython_biglib.cpp" "pyfunctions.cpp"
-	DEPENDS swigpyrun.h znc_core.py modpython_biglib.cpp pyfunctions.cpp
+	"swigpyrun.h" "znc_core.py" "modpython_biglib.cpp" "pyfunctions.cpp" "${SWIG_VERSION_HEADER}"
+	DEPENDS swigpyrun.h znc_core.py modpython_biglib.cpp pyfunctions.cpp "${SWIG_VERSION_HEADER}"
 	VERBATIM)
 add_dependencies(modpython_dist copy_csocket_h)

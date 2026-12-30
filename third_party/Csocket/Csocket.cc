@@ -47,9 +47,15 @@
 #include <stdio.h>
 #include <openssl/ssl.h>
 #include <openssl/conf.h>
-#include <openssl/engine.h>
+#include <openssl/bn.h>
+#include <openssl/dh.h>
+#include <openssl/dsa.h>
+#include <openssl/rsa.h>
 #ifndef OPENSSL_NO_COMP
 #include <openssl/comp.h>
+#endif
+#ifndef OPENSSL_NO_ENGINE
+#include <openssl/engine.h>
 #endif
 #define HAVE_ERR_REMOVE_STATE
 #ifdef OPENSSL_VERSION_NUMBER
@@ -61,7 +67,7 @@
 #  define OPENSSL_NO_TLS1_1            /* 1.0.1-pre~: openssl/openssl@637f374ad49d5f6d4f81d87d7cdd226428aa470c */
 #  define OPENSSL_NO_TLS1_2            /* 1.0.1-pre~: openssl/openssl@7409d7ad517650db332ae528915a570e4e0ab88b */
 # endif
-# ifndef LIBRESSL_VERSION_NUMBER /* forked from OpenSSL 1.0.1g, sets high version "with the idea of discouraging software from relying on magic numbers for detecting features"(!) */
+# if !defined(LIBRESSL_VERSION_NUMBER) || (defined(LIBRESSL_VERSION_NUMBER) && LIBRESSL_VERSION_NUMBER >= 0x03050000fL)
 #  if OPENSSL_VERSION_NUMBER >= 0x10100000
 #   undef HAVE_ERR_REMOVE_THREAD_STATE /* 1.1.0-pre4: openssl/openssl@8509dcc9f319190c565ab6baad7c88d37a951d1c */
 #   undef OPENSSL_NO_SSL2              /* 1.1.0-pre4: openssl/openssl@e80381e1a3309f5d4a783bcaa508a90187a48882 */
@@ -81,6 +87,7 @@
 
 #include <list>
 #include <algorithm>
+#include <chrono>
 
 #define CS_SRANDBUFFER 128
 
@@ -706,47 +713,19 @@ void __Perror( const CS_STRING & s, const char * pszFile, u_int iLineNo )
 	std::cerr << s << "(" << pszFile << ":" << iLineNo << "): " << CS_StrError( GetSockError(), szBuff, 0xff ) << endl;
 }
 
-uint64_t millitime()
-{
-	uint64_t iTime = 0;
-#ifdef _WIN32
-	struct timeb tm;
-	ftime( &tm );
-	iTime = tm.time * 1000;
-	iTime += tm.millitm;
-#else
-	struct timeval tv;
-	gettimeofday( &tv, NULL );
-	iTime = ( uint64_t )tv.tv_sec * 1000;
-	iTime += ( ( uint64_t )tv.tv_usec / 1000 );
-#endif /* _WIN32 */
-	return( iTime );
+static uint64_t millitime() {
+	std::chrono::time_point<std::chrono::steady_clock> time = std::chrono::steady_clock::now();
+	return std::chrono::duration_cast<std::chrono::milliseconds>(time.time_since_epoch()).count();
 }
 
-#ifndef _MSC_VER
-#define CS_GETTIMEOFDAY gettimeofday
-#else
-#define CS_GETTIMEOFDAY win32_gettimeofday
-
-// timezone-agnostic implementation of gettimeofday
-static int
-win32_gettimeofday( struct timeval* now, void* )
-{
-	static const ULONGLONG epoch = 116444736000000000ULL; // Jan 1st 1970
-
-	ULARGE_INTEGER file_time;
-	SYSTEMTIME system_time;
-
-	GetSystemTime( &system_time );
-	if ( !SystemTimeToFileTime( &system_time, ( LPFILETIME )&file_time) )
-		return( 1 );
-
-	now->tv_sec = ( long )( ( file_time.QuadPart - epoch ) / 10000000L );
-	now->tv_usec = ( long )( system_time.wMilliseconds * 1000 );
-
+#define CS_GETTIMEOFDAY cxx11_gettimeofday
+static int cxx11_gettimeofday(struct timeval* now, void*) {
+	std::chrono::time_point<std::chrono::steady_clock> time = std::chrono::steady_clock::now();
+	long long micros = std::chrono::duration_cast<std::chrono::microseconds>(time.time_since_epoch()).count();
+	now->tv_sec = micros / 1000000LL;
+	now->tv_usec = micros % 1000000LL;
 	return 0;
 }
-#endif
 
 #ifndef _NO_CSOCKET_NS // some people may not want to use a namespace
 }
@@ -1049,6 +1028,12 @@ Csock::~Csock()
 
 	CloseSocksFD();
 
+#ifdef HAVE_UNIX_SOCKET
+	if (m_bUnixListen) {
+		::unlink(m_sBindHost.c_str());
+	}
+#endif
+
 #ifdef _WIN32
 	::WSASetLastError( iOldError );
 #endif /* _WIN32 */
@@ -1164,6 +1149,9 @@ void Csock::Copy( const Csock & cCopy )
 	}
 
 #endif /* HAVE_LIBSSL */
+#ifdef HAVE_UNIX_SOCKET
+	m_bUnixListen = cCopy.m_bUnixListen;
+#endif
 
 #ifdef HAVE_ICU
 	SetEncoding(cCopy.m_sEncoding);
@@ -1248,7 +1236,7 @@ bool Csock::Connect()
 		// this was already called, so skipping now. this is to allow easy pass through
 		if( m_eConState != CST_OK )
 		{
-			m_eConState = ( GetSSL() ? CST_CONNECTSSL : CST_OK );
+			m_eConState = CST_CONNECTWAIT;
 		}
 		return( true );
 	}
@@ -1290,7 +1278,7 @@ bool Csock::Connect()
 
 	if( m_eConState != CST_OK )
 	{
-		m_eConState = ( GetSSL() ? CST_CONNECTSSL : CST_OK );
+		m_eConState = CST_CONNECTWAIT;
 	}
 
 	return( true );
@@ -1300,22 +1288,33 @@ bool Csock::Connect()
 #ifdef HAVE_UNIX_SOCKET
 static bool prepare_sockaddr(struct sockaddr_un * addr, const CS_STRING & sPath)
 {
+	if (sPath.empty()) {
+		return false;
+	}
 	memset( addr, 0, sizeof(*addr) );
 	addr->sun_family = AF_UNIX;
-	if( sizeof(addr->sun_path) <= sPath.length() )
+	auto length = sPath.length();
+	if( sizeof(addr->sun_path) <= length )
 		return( false );
-	memcpy( &addr->sun_path, sPath.c_str(), sPath.length() + 1 );
+	memcpy( &addr->sun_path, sPath.c_str(), length + 1 );
+	// Linux abstract namespace is null followed by name.
+	if (sPath[0] == '@') addr->sun_path[0] = 0;
 	return true;
 }
 
-bool Csock::ConnectUnix( const CS_STRING & sPath )
+bool Csock::ConnectUnixInternal( const CS_STRING & sPath )
 {
 	if( m_iReadSock != m_iWriteSock )
 		return( false );
 	if( m_iReadSock == CS_INVALID_SOCK )
 		m_iReadSock = m_iWriteSock = CreateSocket( false, true );
 
+#ifndef __CYGWIN__
+	// Cygwin emulates unix sockets using IP sockets, so connect() actually
+	// needs to be blocking, otherwise it returns SockError(119 Operation now in
+	// progress). Therefore for cygwin do it after connect().
 	set_non_blocking( m_iReadSock );
+#endif
 	m_iConnType = OUTBOUND;
 
 	struct sockaddr_un addr;
@@ -1326,19 +1325,24 @@ bool Csock::ConnectUnix( const CS_STRING & sPath )
 	}
 	if( connect( m_iReadSock, ( struct sockaddr * )&addr, sizeof(addr) ) == -1)
 	{
-		CS_DEBUG( "Connect Failed. ERRNO [" << GetSockError() << "] FD [" << m_iReadSock << "]" );
+		int e = GetSockError();
+		CS_DEBUG( "Connect Failed. ERRNO [" << e << "] FD [" << m_iReadSock << "]" );
+		if( e == ECONNREFUSED )
+			ConnectionRefused();
+		else
+			CallSockError( e );
 		return( false );
 	}
 
-	if( m_eConState != CST_OK )
-	{
-		m_eConState = ( GetSSL() ? CST_CONNECTSSL : CST_OK );
-	}
+#ifdef __CYGWIN__
+	set_non_blocking( m_iReadSock );
+#endif
+	m_eConState = ( GetSSL() ? CST_CONNECTSSL : CST_OK );
 
 	return( true );
 }
 
-bool Csock::ListenUnix( const CS_STRING & sBindFile, int iMaxConns, u_int iTimeout )
+bool Csock::ListenUnixInternal( const CS_STRING & sBindFile, int iMaxConns, u_int iTimeout )
 {
 	m_iConnType = LISTENER;
 	m_iTimeout = iTimeout;
@@ -1353,6 +1357,7 @@ bool Csock::ListenUnix( const CS_STRING & sBindFile, int iMaxConns, u_int iTimeo
 	if( !prepare_sockaddr( &addr, sBindFile) )
 	{
 		CallSockError( EADDRNOTAVAIL );
+		CS_DEBUG("Csock::ListenUnixInternal(): prepare_sockaddr failed");
 		return( false );
 	}
 
@@ -1361,18 +1366,21 @@ bool Csock::ListenUnix( const CS_STRING & sBindFile, int iMaxConns, u_int iTimeo
 	if( m_iReadSock == CS_INVALID_SOCK )
 	{
 		CallSockError( EBADF );
+		CS_DEBUG("Csock::ListenUnixInternal(): CreateSocket failed");
 		return( false );
 	}
 
 	if( bind( m_iReadSock, ( struct sockaddr * ) &addr, sizeof(addr) ) == -1 )
 	{
 		CallSockError( GetSockError() );
+		CS_DEBUG("Csock::ListenUnixInternal(): bind failed");
 		return( false );
 	}
 
 	if( listen( m_iReadSock, iMaxConns ) == -1 )
 	{
 		CallSockError( GetSockError() );
+		CS_DEBUG("Csock::ListenUnixInternal(): listen failed");
 		return( false );
 	}
 
@@ -1383,6 +1391,7 @@ bool Csock::ListenUnix( const CS_STRING & sBindFile, int iMaxConns, u_int iTimeo
 	// ListeningUnix() be added? We aren't doing anything asynchronous...
 	//Listening( m_sBindHost, m_uPort );
 
+	m_bUnixListen = true;
 	return( true );
 }
 #endif
@@ -2299,7 +2308,7 @@ cs_ssize_t Csock::Read( char *data, size_t len )
 		return( READ_EAGAIN ); // allow the handshake to complete first
 
 #ifdef HAVE_LIBSSL
-	if( m_bUseSSL )
+	if( m_bUseSSL && m_eConState != CST_CONNECTWAIT )
 	{
 		if( !m_ssl )
 		{
@@ -2395,7 +2404,12 @@ CS_STRING Csock::GetRemoteIP() const
 }
 
 bool Csock::IsConnected() const { return( m_bIsConnected ); }
-void Csock::SetIsConnected( bool b ) { m_bIsConnected = b; }
+void Csock::SetIsConnected(bool b) {
+    m_bIsConnected = b;
+    if (m_eConState == CST_CONNECTWAIT && b) {
+        m_eConState = (GetSSL() ? CST_CONNECTSSL : CST_OK);
+	}
+}
 
 cs_sock_t & Csock::GetRSock() { return( m_iReadSock ); }
 const cs_sock_t & Csock::GetRSock() const { return( m_iReadSock ); }
@@ -3314,6 +3328,9 @@ void Csock::Init( const CS_STRING & sHostname, uint16_t uPort, int iTimeout )
 	m_cnvExt = NULL;
 	m_cnvInt = ucnv_open( "UTF-8", &e );
 #endif /* HAVE_ICU */
+#ifdef HAVE_UNIX_SOCKET
+	m_bUnixListen = false;
+#endif
 }
 
 ////////////////////////// CSocketManager //////////////////////////
@@ -3996,7 +4013,7 @@ void CSocketManager::Select( std::map<Csock *, EMessages> & mpeSocks )
 
 		pcSock->AssignFDs( miiReadyFds, &tv );
 
-		if( pcSock->GetConState() != Csock::CST_OK )
+		if( pcSock->GetConState() != Csock::CST_OK && pcSock->GetConState()!=Csock::CST_CONNECTWAIT)
 			continue;
 
 		bHasAvailSocks = true;
@@ -4147,7 +4164,7 @@ void CSocketManager::Select( std::map<Csock *, EMessages> & mpeSocks )
 #endif /* HAVE_C_ARES */
 		pcSock->CheckFDs( miiReadyFds );
 
-		if( pcSock->GetConState() != Csock::CST_OK )
+		if( pcSock->GetConState() != Csock::CST_OK && pcSock->GetConState() != Csock::CST_CONNECTWAIT )
 			continue;
 
 		cs_sock_t & iRSock = pcSock->GetRSock();

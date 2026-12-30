@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2004-2020 ZNC, see the NOTICE file for details.
+ * Copyright (C) 2004-2025 ZNC, see the NOTICE file for details.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -30,19 +30,13 @@
 #ifdef HAVE_LIBSSL
 // Copypasted from
 // https://wiki.mozilla.org/Security/Server_Side_TLS#Intermediate_compatibility_.28default.29
-// at 2018-04-01
+// at 2024-02-08 (version 5.7)
 static CString ZNC_DefaultCipher() {
-    return "ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-"
-           "ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-"
-           "AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-"
-           "SHA256:DHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES128-SHA256:ECDHE-"
-           "RSA-AES128-SHA256:ECDHE-ECDSA-AES128-SHA:ECDHE-RSA-AES256-SHA384:"
-           "ECDHE-RSA-AES128-SHA:ECDHE-ECDSA-AES256-SHA384:ECDHE-ECDSA-AES256-"
-           "SHA:ECDHE-RSA-AES256-SHA:DHE-RSA-AES128-SHA256:DHE-RSA-AES128-SHA:"
-           "DHE-RSA-AES256-SHA256:DHE-RSA-AES256-SHA:ECDHE-ECDSA-DES-CBC3-SHA:"
-           "ECDHE-RSA-DES-CBC3-SHA:EDH-RSA-DES-CBC3-SHA:AES128-GCM-SHA256:"
-           "AES256-GCM-SHA384:AES128-SHA256:AES256-SHA256:AES128-SHA:AES256-"
-           "SHA:DES-CBC3-SHA:!DSS";
+    // This is TLS1.2 only, because TLS1.3 ciphers are probably not configurable here yet
+    return "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:"
+           "ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:"
+           "ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:"
+           "DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384:DHE-RSA-CHACHA20-POLY1305";
 }
 #endif
 
@@ -545,24 +539,17 @@ bool CSocket::Connect(const CString& sHostname, unsigned short uPort, bool bSSL,
     }
 
     CUser* pUser = m_pModule->GetUser();
-    CString sSockName = "MOD::C::" + m_pModule->GetModName();
     CString sBindHost;
 
     if (pUser) {
-        sSockName += "::" + pUser->GetUsername();
         sBindHost = pUser->GetBindHost();
         CIRCNetwork* pNetwork = m_pModule->GetNetwork();
         if (pNetwork) {
-            sSockName += "::" + pNetwork->GetName();
             sBindHost = pNetwork->GetBindHost();
         }
     }
 
-    // Don't overwrite the socket name if one is already set
-    if (!GetSockName().empty()) {
-        sSockName = GetSockName();
-    }
-
+    CString sSockName = ConstructSockName("C");
     m_pModule->GetManager()->Connect(sHostname, uPort, sSockName, uTimeout,
                                      bSSL, sBindHost, this);
     return true;
@@ -576,19 +563,48 @@ bool CSocket::Listen(unsigned short uPort, bool bSSL, unsigned int uTimeout) {
         return false;
     }
 
-    CUser* pUser = m_pModule->GetUser();
-    CString sSockName = "MOD::L::" + m_pModule->GetModName();
-
-    if (pUser) {
-        sSockName += "::" + pUser->GetUsername();
-    }
-    // Don't overwrite the socket name if one is already set
-    if (!GetSockName().empty()) {
-        sSockName = GetSockName();
-    }
-
+    CString sSockName = ConstructSockName("L");
     return m_pModule->GetManager()->ListenAll(uPort, sSockName, bSSL, SOMAXCONN,
                                               this);
+}
+
+bool CSocket::ListenUnix(const CString& sPath) {
+    if (!m_pModule) {
+        DEBUG(
+            "ERROR: CSocket::Listen called on instance without m_pModule "
+            "handle!");
+        return false;
+    }
+
+    CString sSockName = ConstructSockName("LU");
+    return m_pModule->GetManager()->ListenUnix(sSockName, sPath, this);
+}
+
+bool CSocket::ConnectUnix(const CString& sPath) {
+    if (!m_pModule) {
+        DEBUG(
+            "ERROR: CSocket::Listen called on instance without m_pModule "
+            "handle!");
+        return false;
+    }
+
+    CString sSockName = ConstructSockName("CU");
+    return m_pModule->GetManager()->ConnectUnix(sSockName, sPath, this);
+}
+
+CString CSocket::ConstructSockName(const CString& sPart) const {
+    CString sSockName = GetSockName();
+    if (!sSockName.empty()) return sSockName;
+
+    sSockName = "MOD::" + sPart + "::" + m_pModule->GetModName();
+
+    if (CUser* pUser = m_pModule->GetUser()) {
+        sSockName += "::" + pUser->GetUsername();
+        if (CIRCNetwork* pNetwork = m_pModule->GetNetwork()) {
+            sSockName += "::" + pNetwork->GetName();
+        }
+    }
+    return sSockName;
 }
 
 CModule* CSocket::GetModule() const { return m_pModule; }
